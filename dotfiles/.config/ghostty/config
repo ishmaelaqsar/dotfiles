@@ -1,4 +1,6 @@
-theme = IBM 5153 CGA (Black)
+# The dark twin of the Emacs theme, modus-operandi-tinted. An Emacs terminal
+# frame paints its own light background, so it stays easy to tell apart.
+theme = Modus Vivendi
 font-family = "0xProto Nerd Font Mono"
 font-size = 12
 background-opacity = 1.0
@@ -17,9 +19,9 @@ cursor-style-blink = false
 # stop working. Unicode input through Option goes with it.
 macos-option-as-alt = true
 
-# `clipboard` copies a selection to the system clipboard as well as to the
-# primary selection. With `true`, ctrl+shift+v on Linux gets nothing.
-copy-on-select = clipboard
+# `both` copies a selection to the system clipboard as well as to the primary
+# selection. With `true`, ctrl+shift+v on Linux gets nothing.
+copy-on-select = both
 
 # Meta+Shift+o opens the current directory in an Emacs frame, in Dired.
 keybind = alt+shift+o=text:emacsclient -c --alternate-editor= .\r
