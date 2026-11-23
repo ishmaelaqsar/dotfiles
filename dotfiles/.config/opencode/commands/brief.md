@@ -1,5 +1,5 @@
 ---
-description: "Digest the Obsidian vault at $OBSIDIAN_VAULT (due reminders, projects in progress, a light health lint) as the pull-only 'what needs my attention' check."
+description: "Digest the Obsidian vault at $OBSIDIAN_VAULT (due reminders, projects in progress, a short health lint) as the pull-only 'what needs my attention' check."
 ---
 
 Produce a concise terminal digest of the second-brain vault at `$OBSIDIAN_VAULT` (resolve from
@@ -14,16 +14,16 @@ Use today's date for all date math. Gather and report, in this order:
    - **Upcoming** — `done: false` and `today < due <= today+7`.
    - Skip `done: true`. For each: subject, due date, any linked project.
 
-2. **Projects in flight** (`Projects/Progressing/*.md`): title + a one-line status from the
-   summary/frontmatter. Also note counts for `Pending` and anything in `Shelved`.
+2. **Projects in progress** (`Projects/Progressing/*.md`): the title and a one-line status from
+   the summary or the frontmatter. Also note counts for `Pending` and anything in `Shelved`.
 
-3. **Health lint** (keep it light: flag, do not fix):
-   - **Stale** — `Progressing` projects whose `updated` is > 21 days ago.
-   - **Status drift** — a project whose `status` frontmatter doesn't match its folder.
+3. **Health lint** (keep it short: flag, do not fix):
+   - **Stale** — `Progressing` projects whose `updated` is more than 21 days old.
+   - **Status drift** — a project whose `status` frontmatter does not match its folder.
    - **Orphans** — notes with no inbound `[[links]]` and no tags.
    - **Broken links** — `[[targets]]` that do not resolve to a note.
    - **Past-due unhandled** — reminders long overdue and never marked `done`.
 
-Keep the output tight and scannable (short headers + bullet lists). End with a one-line
+Keep the output short and scannable: short headers and bullet lists. End with a one-line
 suggestion of the single most pressing item, if any. If a section is empty, say so in one line.
 Do not pad it.

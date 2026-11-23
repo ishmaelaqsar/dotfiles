@@ -10,7 +10,7 @@ reference) and `/project` (tracked work).
 If the vault has its own `AGENTS.md`, read it first and follow its conventions (tags, backlinks,
 lint rules).
 
-1. **Decide the subject & title** from `$ARGUMENTS` if given, else from the recent conversation
+1. **Decide the subject and the title** from `$ARGUMENTS` if given, else from the recent conversation
    (the investigation completed in this session).
 2. **Target** `Reports/YYYY-MM-DD <Title>.md` (today's date; create the `Reports/` folder if
    missing). If a report on the same subject from today already exists, offer to extend it.

@@ -1,5 +1,5 @@
-# Redacted template. Substitute the placeholders by hand. cron does not expand
-# a shell variable here, so MAILTO must hold a literal address.
+# This file is a redacted template. Substitute the placeholders manually. cron
+# does not expand a shell variable here, so MAILTO must hold a literal address.
 MAILTO="<your-email>"
 
 # cron mails any output of a job to MAILTO. Do not also send stderr to a log

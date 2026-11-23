@@ -24,6 +24,6 @@ Do **not** git commit. Leave sync to the vault's own mechanism.
    ```
    Body: one or two lines on what to do and any context/links.
 3. Do **not** delete reminders when they are handled later. Mark them `done: true` instead.
-4. Report: the subject, the resolved due date (echo it back so the user can catch a misparse),
-   and the path. Note that this command records the reminder only. An always-on agent surfaces
-   and fires it.
+4. Report: the subject, the resolved due date (repeat it, so the user can catch a wrong parse),
+   and the path. Note that this command records the reminder only. A separate agent that
+   always runs shows the reminder when it is due.

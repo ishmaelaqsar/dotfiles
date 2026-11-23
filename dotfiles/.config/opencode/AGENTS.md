@@ -102,12 +102,13 @@ For comments and docs, more rules:
   enters the checkout; every other argument goes to `bin/dotfiles`. Edit the files in the
   checkout, because they are symlinked into `$HOME`, and let the user commit. Do not commit or
   push on your own initiative.
-- Secrets live encrypted in `~/.secrets`, managed by `manage-secrets` with GPG and a YubiKey.
+- `~/.secrets` holds the secrets, encrypted. `manage-secrets` manages them with GPG and a
+  YubiKey.
   Never print or commit a decrypted value.
 
 ## Second brain (Obsidian vault)
 
-The vault lives at `$OBSIDIAN_VAULT`, default `~/vault`. The commands `/brief`, `/daily`, `/kb`,
+The vault is at `$OBSIDIAN_VAULT`, default `~/vault`. The commands `/brief`, `/daily`, `/kb`,
 `/project`, `/remind`, and `/report` operate on it. Prefer them over ad-hoc edits to the vault.
 When the vault has its own `AGENTS.md`, its conventions win inside the vault. Do not git commit
-in the vault. Syncing is the vault's own concern.
+in the vault. The vault handles its own sync.

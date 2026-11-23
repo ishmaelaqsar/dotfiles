@@ -1,8 +1,8 @@
 # Dotfiles
 
-Configuration files, maintenance scripts, and GPG-encrypted secrets for a development
-environment on **macOS**, **Linux**, and **VS Code Dev Containers**. Build notes for the home
-servers are in `docs/`, as Org files.
+This repository holds configuration files, maintenance scripts, and GPG-encrypted secrets for a
+development environment on **macOS**, **Linux**, and **VS Code Dev Containers**. Build notes for
+the home servers are in `docs/`, as Org files.
 
 ---
 
@@ -10,8 +10,8 @@ servers are in `docs/`, as Org files.
 
 ### VS Code Dev Containers
 
-VS Code can install the dotfiles in every container. Open Settings, search for **Dotfiles**, and
-set three fields:
+VS Code can install the dotfiles in every container. Open **Settings**, search for **Dotfiles**,
+and set three fields:
 
 1. **Repository**: `ishmaelaqsar/dotfiles`
 2. **Install Command**: `install.sh`
@@ -28,13 +28,14 @@ git clone https://github.com/ishmaelaqsar/dotfiles.git ~/.dotfiles
 files under `dotfiles/` into your home directory, and the scripts in `bin/` into `~/bin`. It
 installs the 0xProto Nerd Font, writes the global git config, configures the GPG agent for SSH
 and the YubiKey, and installs the git hooks. On Linux it also enables the systemd user units and
-applies the GNOME settings. On Arch it builds `yay` first when no AUR helper exists. It does not
-install Emacs; `setup-emacs.sh` does.
+applies the GNOME settings. On Arch it builds `yay` first when no Arch User Repository (AUR)
+helper exists. It does not install Emacs; `setup-emacs.sh` does.
 
 `./install.sh --help` lists the flags. Three matter before a real run:
 
 - `-n` prints the whole plan and changes nothing.
-- `--check` reports what is missing or has drifted. See the next section.
+- `--check` reports what is missing or has drifted. See
+  [Check an existing install](#check-an-existing-install).
 - `./install.sh /some/dir` is a **probe run**: it writes the file layout into that directory and
   skips the packages, the git config, and the GPG keyring. Use it to test a change.
 
@@ -44,7 +45,7 @@ questions, and so does a run with no terminal, such as the dev-container hook or
 The script refuses to run when a different dotfiles checkout owns `~/.dotfiles`; `-f` overrides
 that. It repeats every warning as a numbered summary at the end.
 
-Two notes for a fresh machine. On macOS, `/usr/bin/python3` is a stub until you run
+Two notes apply to a new machine. On macOS, `/usr/bin/python3` is a stub until you run
 `xcode-select --install`, and `lib/sync-dotfiles` needs a working `python3`. After the install,
 run `opencode auth login` once.
 
@@ -64,14 +65,14 @@ warning, because both steps are best-effort. Run `./install.sh` to repair what i
 ### Packages
 
 `lib/packages.conf` holds every package as one row: the commands it provides, the tags that
-select it, and per-manager package names. Its header documents the format. `lib/pkg.sh` reads the
-table, so a new tool is a new row and no script change. The tags are `base`, `linux`, `desktop`,
-`arch`, `toolchain`, and `virt`.
+select it, and the per-manager package names. Its header documents the format. `lib/pkg.sh` reads
+the table, so a new tool is a new row and no script change. The tags are `base`, `linux`,
+`desktop`, `arch`, `toolchain`, and `virt`.
 
 ### Language toolchains
 
 Each language environment is a separate script: the compiler or runtime, the language server, and
-the debugger. Run them by hand, on a machine that needs them. They are idempotent, each takes
+the debugger. Run them manually, on a machine that needs them. They are idempotent, each takes
 `-h`, and none takes a dry run.
 
 | Script | Toolchain | Language server | Debugger |
@@ -80,7 +81,7 @@ the debugger. Run them by hand, on a machine that needs them. They are idempoten
 | `setup-python.sh` | uv, which manages the interpreters | ruff and basedpyright | debugpy |
 | `setup-go.sh` | go | gopls | delve |
 | `setup-java.sh` | sdkman, Temurin LTS, maven, gradle | jdtls | jdb, in the JDK |
-| `setup-sbcl.sh` | SBCL and Quicklisp | none; Sly talks to Slynk | SBCL built-in |
+| `setup-sbcl.sh` | SBCL and Quicklisp | none; Sly connects to Slynk | SBCL built-in |
 | `setup-emacs.sh` | Emacs and the packages `init.el` selects | `eglot`, built in | none |
 | `setup-yk.sh` | [yk](https://github.com/ishmaelaqsar/yk), the YubiKey maintenance tool | none | none |
 
@@ -92,18 +93,17 @@ can find it. No script writes a tracked dotfile.
 
 `./cleanup.sh` undoes an install: the symlinks, the managed `~/.bashrc.d` files, the fonts, the
 generated config, and the git settings. `-a` also removes the toolchains, but never `~/go`. It
-refuses to run on a machine that a different checkout owns, and it never uninstalls a system
-package; it prints the list instead. The machine-local `config.local` stays, because you edit
-it, and the list names it too.
+refuses to run on a machine that a different checkout owns. It never uninstalls a system package;
+it prints the list instead. The machine-local `config.local` stays, because you edit it, and the
+list names it too.
 
 ---
 
 ## Scripts in bin/
 
-`install.sh` links each of these into `~/bin`. Every one prints its help with `--help`, and
-`docker` prints the podman help. `bin/`
-holds only the commands you run; the engines they share live in `lib/`, and `dotfiles sync`
-reaches the symlink engine.
+`install.sh` links each of these scripts into `~/bin`. Every one prints its help with `--help`,
+and `docker` prints the podman help. `bin/` holds only the commands you run. The engines they
+share are in `lib/`, and `dotfiles sync` runs the symlink engine.
 
 | Script | Purpose | With no argument |
 | :--- | :--- | :--- |
@@ -115,11 +115,11 @@ reaches the symlink engine.
 | `ediff` | Compare two files in Emacs, in the terminal. `pacnew` runs it as `DIFFPROG`. | Prints the usage. |
 | `md2org` | Convert markdown files to Org with `pandoc`, one `.org` beside each. | Prints the usage. |
 | `docker` | Run `podman` under the name that lazydocker and compose files call. | Prints the podman help. |
-| `git-gone` | Delete every local branch whose upstream is gone. `git gone` runs it too. | Deletes the merged ones; `--force` takes the rest. |
+| `git-gone` | Delete every local branch whose upstream is gone. `git gone` runs it too. | Deletes the merged ones; `--force` deletes the rest. |
 | `tmux-sessions` | Pick, create, or kill tmux sessions from an `fzf` list. `M-s` opens it. | Lists the sessions; Enter switches, C-x kills. |
 
 None of them needs a terminal. `vm` and `manage-secrets get` open an `fzf` picker only when a
-name is missing and a terminal is there. Otherwise they print the names and exit non-zero, so a
+name is missing and a terminal is present. Otherwise they print the names and exit non-zero, so a
 script, the pre-commit hook, and an agent get the same behaviour.
 
 ### The dotfiles command
@@ -141,22 +141,24 @@ a script cannot change the directory of its caller. Every other argument goes to
 
 ---
 
-## Testing
+## Tests
 
-CI runs on every push to `main` and on every pull request, from `.github/workflows/ci.yml`:
+Continuous integration (CI) runs on every push to `main` and on every pull request, from
+`.github/workflows/ci.yml`:
 
 - **parity**: `test/pkg-parity.sh` proves that `lib/pkg.sh` and `lib/pkgconf.py` read every row of
   `lib/packages.conf` the same way.
-- **shellcheck**: every tracked file with a `sh` or `bash` shebang, at warning level and up.
-- **sync**: `test/sync.sh` runs the symlink engine against scratch home directories. It must
-  leave the repository files alone, and refuse a home directory that another checkout owns.
+- **shellcheck**: `shellcheck` checks every tracked file that has a `sh` or `bash` shebang, at
+  warning level and higher.
+- **sync**: `test/sync.sh` runs the symlink engine against scratch home directories. It must not
+  change the repository files, and it must refuse a home directory that another checkout owns.
 - **hooks**: `test/hooks.sh` runs the git hooks in a scratch repository. They must stop a token, a
   `--no-verify` commit at the push, and a push whose commits they cannot list.
 - **python**: every Python entry point byte-compiles.
 - **elisp**: in a Debian container, the selected packages install, and `lisp/*.el`,
   `early-init.el`, and `init.el` byte-compile with warnings as errors. Then `init.el` loads in
   batch, where an error in a stanza stops the job.
-- **smoke**: `test/linux-smoke.sh quick` in a Debian container. A dry run changes nothing,
+- **smoke**: `test/linux-smoke.sh quick` runs in a Debian container. A dry run changes nothing,
   `install.sh` runs with no terminal, the doctor passes, and `cleanup.sh -a` removes it all.
 
 The same checks run locally:
@@ -175,25 +177,29 @@ emacs --batch -l dotfiles/.config/emacs/early-init.el --eval '(package-initializ
 ## Emacs
 
 `.bash_profile` sets `EDITOR` to `emacsclient -t --alternate-editor=` and `VISUAL` to
-`emacsclient -c --alternate-editor=`: the terminal for a quick edit, a frame for a large one, and
-a daemon started when none runs. `GIT_EDITOR` is `emacs -nw -q`, a plain Emacs with no init, so a
-commit does not depend on the daemon. A machine with no Emacs keeps vi. To change the editor on
-one machine, export the three variables from a file in `~/.bashrc.d/`, which is sourced last.
+`emacsclient -c --alternate-editor=`. `EDITOR` uses the terminal for a quick edit, and `VISUAL`
+opens a frame for a large one. Both start a daemon when none runs. `GIT_EDITOR` is
+`emacs -nw -q`, a plain Emacs with no init, so a commit does not depend on the daemon. A machine
+with no Emacs keeps vi. To change the editor on one machine, export the three variables from a
+file in `~/.bashrc.d/`, which `.bashrc` sources last.
 
-`setup-emacs.sh` keeps a daemon warm: the systemd user unit in
+`setup-emacs.sh` keeps a daemon running: the systemd user unit in
 `dotfiles/.config/systemd/user/emacs.service` on Linux, `brew services` on macOS. Restart it
 after an init change with `emacsclient -e '(kill-emacs)'`. Plain `emacs` on macOS opens the GUI
-app and holds the terminal; use `emacsclient -t` for a terminal frame. Three openers: `e file`
-opens a file in the terminal. `ce` picks a directory under `$WORKSPACE` and opens it in a frame.
-`alt+shift+o` in Ghostty opens the current directory in a frame.
+app and holds the terminal; use `emacsclient -t` for a terminal frame.
 
-The init is `dotfiles/.config/emacs/init.el`, on the built-in `use-package` for Emacs 30 and
-31. Its comments explain each choice. In outline: `eglot` over the language servers the
-`setup-*.sh` scripts install, and tree-sitter modes with a grammar fetched on first use. Vertico,
-Orderless, and Consult make the minibuffer the fuzzy picker over `rg` and `fd`, with Marginalia,
-Embark, and Avy. Corfu with Cape completes at point. Magit is on `C-x g`, Sly and paredit serve
-Lisp, and Dape debugs. Generated files go under `~/.local/state/emacs/`. No framework, no vim
-keys.
+Three shortcuts open a file or a directory. `e file` opens a file in the terminal. `ce` picks a
+directory under `$WORKSPACE` and opens it in a frame. `alt+shift+o` in Ghostty opens the current
+directory in a frame.
+
+The init is `dotfiles/.config/emacs/init.el`. It uses the built-in `use-package`, for Emacs 30
+and 31, with no framework and no vim keys. Its comments explain each choice. Generated files go
+under `~/.local/state/emacs/`.
+
+In outline, `eglot` connects to the language servers that the `setup-*.sh` scripts install. Emacs
+fetches the grammar of a tree-sitter mode on first use. Vertico, Orderless, and Consult make the
+minibuffer the fuzzy picker over `rg` and `fd`, with Marginalia, Embark, and Avy. Corfu with Cape
+completes at point. Magit is on `C-x g`, Sly and paredit support Lisp, and Dape debugs.
 
 | Language | Server | Format on save | Debug |
 | :--- | :--- | :--- | :--- |
@@ -203,8 +209,8 @@ keys.
 | Java | jdtls | jdtls, 4 spaces | none |
 
 `C-c f` formats on demand. `~/.config/emacs/lisp/site.el`, a machine-local file, turns the
-save-time formatting off under a shared repository, so its diffs stay small. Diagnostics show at
-the end of the line; `M-n` and `M-p` walk them, and `M-g f` lists them.
+save-time formatting off under a shared repository, so its diffs stay small. Diagnostics appear
+at the end of the line; `M-n` and `M-p` go through them, and `M-g f` lists them.
 
 ### Remote files
 
@@ -225,19 +231,20 @@ frame, tmux stays the terminal.
 `dotfiles/.config/emacs/lisp/kdb.el` runs q buffers against a remote kdb server from a local `q`.
 It needs `q` on `PATH` and a list of servers in `kdb-targets`. Put that list in
 `~/.config/emacs/lisp/kdb-site.el`, a machine-local file that `init.el` loads when it exists.
-`C-c k n` opens a scratch buffer on a target, where each result shows under its statement, and
+`C-c k n` opens a scratch buffer on a target, where each result appears under its statement, and
 `C-c k i` toggles that in any buffer.
 
 ### Org
 
-Notes live in `$ORG_DIR`, default `~/org/`. The Obsidian vault stays markdown, because Obsidian
+Notes are in `$ORG_DIR`, by default `~/org/`. The Obsidian vault stays markdown, because Obsidian
 and the vault commands read `.md`. `C-c c` captures into `inbox.org`, `C-c a` opens the agenda,
-and `<s TAB` inserts a source block. A file with the header
-`#+PROPERTY: header-args :session nb :results output` is a notebook: every block shares one
-interpreter. `C-c C-c` runs the block under point and asks once. Closing the last Org buffer kills
-the interpreters. `md2org FILE.md` writes `FILE.org` beside it.
+and `<s TAB` inserts a source block.
 
-### Reading
+A file with the header `#+PROPERTY: header-args :session nb :results output` is a notebook: every
+block shares one interpreter. `C-c C-c` runs the block under point and asks once. When you close
+the last Org buffer, Emacs stops the interpreters. `md2org FILE.md` writes `FILE.org` beside it.
+
+### Web and feeds
 
 EWW is the browser for a page of text, and Emacs opens every link in it. `C-c w` opens a URL, and
 offers the one at point. In the page, `R` renders an article readable, `&` sends it to the system
@@ -253,7 +260,7 @@ tracks that file, so every machine reads the same feeds. The database is generat
 ### Mail
 
 `C-c m` starts Gnus. It reads the mailbox over IMAP, reads public list archives over NNTP, and
-sends through smtpmail. Every part of it ships with Emacs.
+sends through smtpmail. Emacs includes every part of it.
 
 Before the first run, put two lines in `~/.config/emacs/authinfo.gpg`. Open that path in Emacs
 and save it, and Emacs encrypts the file to your key:
@@ -263,21 +270,23 @@ machine imap.gmail.com login YOU@gmail.com port 993 password APP-PASSWORD
 machine smtp.gmail.com login YOU@gmail.com port 587 password APP-PASSWORD
 ```
 
-The password is a Google app password, which needs two-step verification on the account. A
-normal password is refused. Make a new one rather than reuse the app password the mail relay in
-`docs/forgejo-setup.org` holds, so that revoking either leaves the other alone. Gmail rewrites a
-From address it does not know, so either add the address as a "send mail as" alias, or set
-`user-mail-address` to the account address.
+The password is a Google app password, which needs two-step verification on the account. Google
+refuses a normal password. Make a new app password. Do not reuse the one that the mail relay in
+`docs/forgejo-setup.org` holds. Then you can revoke either password, and the other continues to
+work.
 
-Two archive servers are configured and need no account: `lore` carries the kernel lists and
-their neighbours, and `gmane` carries the GNU and Emacs ones. `A A` in the group buffer lists
-what a server holds, and `u` subscribes to a group. A second mailbox is a second entry in
-`gnus-secondary-select-methods` with its own name and host, plus two more lines in the same
-credentials file.
+Gmail rewrites a From address that does not belong to the account. Either add the address as a
+"send mail as" alias, or set `user-mail-address` to the account address.
+
+The init configures two archive servers, which need no account. `lore` carries the kernel lists
+and the lists related to them, and `gmane` carries the GNU and Emacs ones. `A A` in the group
+buffer lists what a server holds, and `u` subscribes to a group. A second mailbox is a second
+entry in `gnus-secondary-select-methods` with its own name and host, plus two more lines in the
+same credentials file.
 
 Gnus keeps its group state, caches, and drafts under `~/.local/state/emacs/mail/`, so it leaves
 no `News` or `Mail` directory behind. For patches, `git send-email` reads its own settings, which
-stay out of this repository because they carry the login:
+stay out of this repository because they contain the login:
 
 ```bash
 git config --global sendemail.smtpServer smtp.gmail.com
@@ -299,15 +308,15 @@ The helpers load with `.bashrc`:
 | Action | Command | Effect |
 | :--- | :--- | :--- |
 | Add a secret | `add_secret KEY` | Asks for the value without an echo, encrypts it, and exports `KEY` to the current shell. |
-| Add a secret in one line | `add_secret KEY VALUE` | The same, but the value lands in the history and `ps` shows it. Prefer the form with no value. |
+| Add a secret in one line | `add_secret KEY VALUE` | The same, but the value goes into the history and `ps` shows it. Prefer the form with no value. |
 | Load the secrets | `load_secrets` | Decrypts every secret into an environment variable. The YubiKey asks for its PIN once a day. |
 | List the names | `manage-secrets list` | Prints every key name. It decrypts nothing. |
 | Read one secret | `manage-secrets get [KEY]` | Prints one value. With no key it picks one, then decrypts only that. |
 | Verify | `manage-secrets verify` | Proves that no cleartext secret is in the commit. |
 
-Two hooks enforce the last row. The pre-commit hook runs `verify`, and the pre-push hook scans
-every outgoing commit, which catches `--no-verify`, an amend, or a rebase. `HISTIGNORE` drops any
-`add_secret` line that carries a value.
+Two hooks enforce the `verify` check. The pre-commit hook runs `verify`, and the pre-push hook
+scans every outgoing commit, which catches `--no-verify`, an amend, or a rebase. `HISTIGNORE`
+drops any `add_secret` line that has a value.
 
 [yk](https://github.com/ishmaelaqsar/yk) renews, rotates, and reports on the subkeys.
 `setup-yk.sh` installs it, and `.bash_profile` exports `YK_PUBKEY`, so `yk status` and
@@ -318,12 +327,13 @@ which prints nothing while every subkey is more than 90 days from its expiry.
 
 ## Terminal agent and second brain
 
-[OpenCode](https://opencode.ai) is the terminal agent. Its global config ships from
-`dotfiles/.config/opencode/`: the rules in `AGENTS.md`, which make the agent a tutor that does
-not write the solution, and the commands for the Obsidian vault: `/brief`, `/daily`, `/kb`,
-`/project`, `/remind`, and `/report`. The vault lives at `$OBSIDIAN_VAULT`, default `~/vault`.
-From the shell, `jot <text>` appends to today's daily note, and `sb` opens the agent over the
-vault.
+[OpenCode](https://opencode.ai) is the terminal agent. Its global config is in
+`dotfiles/.config/opencode/`. That directory holds the rules and the commands for the Obsidian
+vault. The rules, in `AGENTS.md`, make the agent a tutor that does not write the solution. The
+commands are `/brief`, `/daily`, `/kb`, `/project`, `/remind`, and `/report`.
+
+The vault is at `$OBSIDIAN_VAULT`, by default `~/vault`. From the shell, `jot <text>` appends to
+today's daily note, and `sb` opens the agent over the vault.
 
 ---
 
@@ -332,7 +342,7 @@ vault.
 `install.sh` installs Ghostty where a package exists: brew on macOS, the Arch repos, and the
 Ubuntu repos from 26.04. Elsewhere it prints where to get one. The config is in
 `dotfiles/.config/ghostty/`. The quick terminal is opt-in per machine through the untracked
-`config.local`; the installer enables it on macOS, and `quick-terminal.conf` says what Linux
+`config.local`. The installer enables it on macOS, and `quick-terminal.conf` states what Linux
 needs.
 
 ---
@@ -340,9 +350,9 @@ needs.
 ## tmux
 
 The config is `dotfiles/.config/tmux/tmux.conf`, and the menus it reads are in
-`dotfiles/.config/tmux/menu/`. It needs tmux 3.4 or newer. **C-x is the leader**, as in Emacs:
-it opens a menu of the keys it accepts, the way `which-key` does, and the keys work without
-reading the menu. Six rows open a submenu:
+`dotfiles/.config/tmux/menu/`. It needs tmux 3.4 or newer. **C-x is the leader**, as in Emacs.
+It opens a menu of the keys it accepts, the way `which-key` does. The keys work whether or not
+you read the menu. Six rows open a submenu:
 
 | Key | Menu | Holds |
 | --- | ---- | ----- |
@@ -353,30 +363,34 @@ reading the menu. Six rows open a submenu:
 | `C-x C-s` | copy | copy mode, search, top and end of the history, paste, buffer list |
 | `C-x t` | tools | Magit, lazydocker, the `vm` picker, htop, ncdu, each in a popup |
 
-A tools row checks its precondition first and says what is wrong, and every popup starts in the
+A tools row checks its precondition first and reports what is wrong. Every popup starts in the
 directory of the current pane. tmux draws the tool's common keys in the popup border, so the hint
-stays while the program owns the inside. Rows that repeat hold their menu open, so `C-x C-n l l l`
-widens a pane three steps. A key that no row claims closes the menu and does nothing.
+stays visible while the program uses the inside of the popup. Rows that repeat keep their menu
+open, so `C-x C-n l l l` widens a pane three steps. A key that no row uses closes the menu and
+has no other effect.
 
 Some keys need no leader. `M-<arrow>` and `M-h/j/k/l` move the focus, and `M-S-<arrow>` moves
 the pane. `M-n` splits, `M-i` and `M-o` reorder the window, and `M-[` and `M-]` cycle the layout.
 `M-f` opens a shell in a popup. `C-x ?` lists them from tmux itself.
 
-In a pane that runs Emacs, the layer is off by itself: every root binding tests
+In a pane that runs Emacs, the layer is off automatically: every root binding tests
 `pane_current_command` and sends the key through. `C-x C-x` sends one literal C-x to any other
-program. F12 turns the whole layer off and on, and the status bar says `KEYS OFF` while it is.
+program. F12 turns the whole layer off and on, and the status bar shows `KEYS OFF` while the
+layer is off.
 
-`.aliases` holds the sessions. `tl` lists them, and `tkill` kills the server. `ta` goes to a
-session, and picks one with `fzf` when you name none. `tm` goes to `main`, and `tn <name>` goes to
-one by name. All three create the session when it is not there, inside or outside tmux.
+`.aliases` holds the session commands. `tl` lists the sessions, and `tkill` kills the server.
+`ta` goes to a session, and picks one with `fzf` when you name none. `tm` goes to `main`, and
+`tn <name>` goes to one by name. All three create the session when it does not exist, inside or
+outside tmux.
 
 ---
 
 ## Containers
 
 podman is the container engine, rootless, on Linux and macOS. On Linux `install.sh` enables
-`podman.socket`. On macOS podman runs in a VM: `install.sh` creates it, and you start it with
-`podman machine start` when you need it, because the VM costs memory while it runs.
+`podman.socket`. On macOS podman runs in a virtual machine (VM), which `install.sh` creates.
+Start the VM with `podman machine start` when you need it, because the VM uses memory while it
+runs.
 
 `bin/docker` is a shim that runs `podman`, so lazydocker, the `lzd` alias, and the `C-x t d` tmux
 row work with no lazydocker config. `.bash_profile` exports `DOCKER_HOST` when a podman socket
@@ -388,8 +402,8 @@ exists, and `.bashrc` gives `docker` the podman completion.
 
 ### GNOME settings
 
-`bin/gnome-settings` manages a small allowlist of `gsettings` keys. A full `dconf dump /` is not
-tracked, because it is machine-specific and unreadable in a diff.
+`bin/gnome-settings` manages a small allowlist of `gsettings` keys. The repository does not track
+a full `dconf dump /`, because the dump is machine-specific and unreadable in a diff.
 
 | Command | Effect |
 | :--- | :--- |
@@ -397,10 +411,14 @@ tracked, because it is machine-specific and unreadable in a diff.
 | `gnome-settings dump` | Print the current value of every managed key. |
 | `gnome-settings restore` | Put the previous values back. `cleanup.sh` runs this. |
 
-The managed keys: the Emacs key theme, the dark colour scheme, and 0xProto as the monospace
-font. Caps Lock as Control, and the key-repeat rates. Night Light, and fractional scaling. Ghostty
-as the desktop terminal, and the Super layout. The script skips the schemas that only GNOME Shell
-installs.
+The managed keys set:
+
+- the Emacs key theme, the dark colour scheme, and 0xProto as the monospace font
+- Caps Lock as Control, and the key-repeat rates
+- Night Light, and fractional scaling
+- Ghostty as the desktop terminal, and the Super layout
+
+The script skips the schemas that only GNOME Shell installs.
 
 ### The Super layout
 
@@ -434,11 +452,11 @@ a dynamic count has nothing to jump to.
 
 ### Drop-down terminal
 
-Ghostty's own quick terminal needs `wlr-layer-shell`, which Mutter does not implement, so on
-GNOME `install.sh` installs the
+Ghostty's own quick terminal needs `wlr-layer-shell`, which Mutter does not implement. So on
+GNOME, `install.sh` installs the
 [Quake Terminal](https://extensions.gnome.org/extension/6307/quake-terminal/) shell extension.
-It drops down the Ghostty window that is already there. `install.sh` fetches the build that
-matches the shell version and installs it with `gnome-extensions`; `cleanup.sh` removes it.
+It drops down the Ghostty window that already exists. `install.sh` fetches the build that matches
+the shell version and installs it with `gnome-extensions`; `cleanup.sh` removes it.
 
 After the first install, log out and back in, because the shell loads a new extension at start
 only. Then set the hotkey in the extension's preferences. `` Super+` `` works, because
@@ -448,8 +466,8 @@ only. Then set the hotkey in the extension's preferences. `` Super+` `` works, b
 ### SSH agent
 
 `.bashrc` points `SSH_AUTH_SOCK` at gpg-agent, but that covers interactive shells only. Graphical
-apps read the systemd user environment, where the GNOME agent would claim the variable and never
-ask the YubiKey. Three parts fix it: `dotfiles/.config/environment.d/10-gpg-ssh.conf` sets
+apps read the systemd user environment, where the GNOME agent would set the variable and never
+use the YubiKey. Three parts fix it: `dotfiles/.config/environment.d/10-gpg-ssh.conf` sets
 `SSH_AUTH_SOCK` for the session, `install.sh` enables `gpg-agent-ssh.socket`, and `install.sh`
 masks the GNOME SSH agent. Log out and back in after the first install.
 
@@ -467,9 +485,9 @@ aliases wrap the rest:
 
 | Alias | Command | Why |
 | :--- | :--- | :--- |
-| `pacup` | `checkupdates` | List updates without touching the sync database. |
+| `pacup` | `checkupdates` | List updates and leave the sync database unchanged. |
 | `pacnew` | `pacdiff` | Merge the `.pacnew` files an upgrade leaves behind. |
-| `paccleanup` | `paccache -rk2` | Trim the package cache by hand. |
+| `paccleanup` | `paccache -rk2` | Trim the package cache manually. |
 | `pacorphans` | `pacman -Qtdq` | List orphaned dependencies. |
 
 `install.sh` and the `setup-*.sh` scripts run `pacman -Syu` before they install. A plain `-S`

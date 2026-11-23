@@ -1,6 +1,6 @@
-# Redacted template for /etc/msmtprc. Substitute the placeholders by hand.
-# msmtp does not expand a shell variable in this file. A "$VAR" that stays here
-# becomes that literal string.
+# This file is a redacted template for /etc/msmtprc. Substitute the placeholders
+# manually. msmtp does not expand a shell variable in this file. A "$VAR" that
+# stays here becomes that literal string.
 
 defaults
 auth           on

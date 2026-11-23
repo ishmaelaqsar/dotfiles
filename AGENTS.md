@@ -3,8 +3,8 @@
 - **This repo is public.** Never add employer content: internal hostnames, company paths, work
   email addresses, or tools that exist only on a work machine.
 - **Every file under `dotfiles/` is symlinked into `$HOME`**, per file, by `lib/sync-dotfiles`,
-  which `dotfiles sync` calls. `bin/` is symlinked into `~/bin`. An edit in the checkout is live
-  on the machine at once.
+  which `dotfiles sync` calls. `bin/` is symlinked into `~/bin`. An edit in the checkout takes
+  effect on the machine at once.
 - **Secrets stay encrypted.** `.secrets` holds GPG blobs only. Use `add_secret`, never paste
   cleartext. The pre-commit hook runs `bin/manage-secrets verify`, and the pre-push hook scans
   every outgoing commit for a cleartext secret.
@@ -13,7 +13,7 @@
   `./install.sh --check /tmp/probe` must pass.
 - **To add or rename a package, edit `lib/packages.conf`**: one row per tool, selected by tag.
   `lib/pkg.sh` is the driver and needs no change. Keep the row's first command name the one that
-  lands on `PATH`, or mark it `~` when none does.
+  is on `PATH`, or mark it `~` when none is.
 - `~/.config/ghostty/config.local` is machine-local and untracked by design.
 - The build notes in `docs/` and the templates in `general/` stay generic. A host name, an
   address, or a path that is yours becomes an angle-bracket placeholder, such as `<your-email>`.
