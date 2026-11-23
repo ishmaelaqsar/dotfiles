@@ -169,26 +169,18 @@ def cmd_sync(args):
         engine_args.append("--dry-run")
     if args.check:
         engine_args.append("--check")
+    if args.force:
+        engine_args.append("--force")
     if args.target:
         engine_args.append(args.target)
-
-    # A write into the home directory of another checkout would take it over. A
-    # check and a dry run change nothing, so let those through.
-    if not (args.check or args.dry_run) and not args.target:
-        other = home_owned_by_other()
-        if other:
-            print(f"Error: {other} owns this home directory, not this checkout.", file=sys.stderr)
-            print("   The sync would relink it to this repository. Nothing changed.", file=sys.stderr)
-            print("   Name a target directory to sync somewhere else.", file=sys.stderr)
-            return 1
 
     return run_script("lib/sync-dotfiles", *engine_args)
 
 
 def cmd_update(_args):
     # update links this repository into the home directory, so it must not run
-    # where another checkout owns that home. install.sh refuses for the same
-    # reason, but the sync engine has no such guard of its own.
+    # where another checkout owns that home. The sync engine refuses too, but
+    # only after the pull.
     other = home_owned_by_other()
     if other:
         print(f"Error: {other} owns this home directory, not this checkout.", file=sys.stderr)
@@ -344,6 +336,12 @@ def main():
         "--check",
         action="store_true",
         help="Report the files that are missing or have drifted",
+    )
+    p_sync.add_argument(
+        "-f",
+        "--force",
+        action="store_true",
+        help="Link into a home directory that another checkout owns",
     )
     p_sync.add_argument(
         "target", nargs="?", help="Where to link. It defaults to the home directory."

@@ -4,6 +4,7 @@
 #
 # The paths travel through the environment, not through the --eval string: a
 # quote or a backslash in a file name must never become elisp.
+case "${1:-}" in -h|--help) echo "Usage: ediff FILE_A FILE_B"; exit 0 ;; esac
 if [ "$#" -ne 2 ]; then
     echo "Usage: ediff FILE_A FILE_B" >&2
     exit 2

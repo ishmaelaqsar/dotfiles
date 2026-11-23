@@ -13,16 +13,21 @@ A foreign link or a real file is never pruned. Known limit: a directory
 deleted wholesale from dotfiles/ leaves no mirror to walk, so links inside
 its target counterpart stay; sweep those by hand.
 
+A target directory that is a link to its dotfiles/ counterpart becomes a real
+directory. A directory link to another place stays, and the file links go
+through it.
+
 install.sh calls this script. Run it directly to pick up a new dotfile without
 a full install.
 """
 
-USAGE = """Usage: sync-dotfiles [-n|--dry-run] [-c|--check] [target-dir]
+USAGE = """Usage: sync-dotfiles [-n|--dry-run] [-c|--check] [-f|--force] [target-dir]
 
   -n, --dry-run   Print the plan. Change nothing.
   -c, --check     Report the files that are missing, have drifted, or are
                   stale links. Change nothing. Exit 1 when the target does
                   not match the repository.
+  -f, --force     Link into a home directory that another checkout owns.
   -h, --help      Print this text.
 
 A real file or a foreign link moves to <name>.bak before a link replaces it.
@@ -30,7 +35,8 @@ A link into this repository is removed without a backup: it carries no data.
 
 The target directory defaults to $HOME.
 
-Exit codes: 0 success, 1 a check failed or the dotfiles/ directory is missing.
+Exit codes: 0 success, 1 a check failed, the dotfiles/ directory is missing,
+or another checkout owns the home directory.
 
 Examples:
   sync-dotfiles                 # link into $HOME
@@ -45,6 +51,7 @@ from pathlib import Path
 
 dry_run = False
 check = False
+force = False
 target_arg = None
 
 for arg in sys.argv[1:]:
@@ -52,6 +59,8 @@ for arg in sys.argv[1:]:
         dry_run = True
     elif arg in ("--check", "-c"):
         check = True
+    elif arg in ("--force", "-f"):
+        force = True
     elif arg in ("--help", "-h"):
         print(USAGE, end="")
         sys.exit(0)
@@ -76,6 +85,20 @@ if not dotfiles_dir.is_dir():
     sys.exit(1)
 
 DOTFILES_ROOT = str(dotfiles_dir.resolve())
+
+# A sync into the home directory of another checkout takes that home over. A
+# check and a dry run change nothing, so they run there.
+other = Path.home() / ".dotfiles"
+if (
+    not (check or dry_run or force)
+    and target_dir.resolve() == Path.home().resolve()
+    and other.exists()
+    and other.resolve() != repo_root.resolve()
+):
+    print(f"Error: {other} owns this home directory, not this checkout.", file=sys.stderr)
+    print("   The sync would relink it to this repository. Nothing changed.", file=sys.stderr)
+    print("   Pass -f to link anyway, or name a target directory.", file=sys.stderr)
+    sys.exit(1)
 
 
 def points_into_repo(link):
@@ -192,12 +215,16 @@ if not dry_run:
     target_dir.mkdir(parents=True, exist_ok=True)
 print(f"Syncing dotfiles to {target_dir}...")
 
-for src in dotfiles_dir.rglob("*"):
+# Sorted, so each directory comes before the files under it.
+for src in sorted(dotfiles_dir.rglob("*")):
     rel_path = src.relative_to(dotfiles_dir)
     dest = target_dir / rel_path
 
     if src.is_file() and str(rel_path) in ignored:
         continue
+    # A link to the repository directory itself. A write through it replaces
+    # each repository file with a link to itself.
+    dir_link = src.is_dir() and dest.is_symlink() and points_into_repo(dest)
     # A link that already points at the source needs no work, and touching
     # it would rename it over a genuine backup.
     already = (
@@ -207,10 +234,15 @@ for src in dotfiles_dir.rglob("*"):
     )
 
     if dry_run:
-        if src.is_file() and not already:
+        if dir_link:
+            print(f"  [dry-run] replace the directory link {rel_path}")
+        elif src.is_file() and not already:
             state = "relink" if dest.is_symlink() else "link"
             print(f"  [dry-run] {state} {rel_path}")
     elif src.is_dir():
+        if dir_link:
+            dest.unlink()
+            print(f"  -> Replaced the directory link {rel_path}")
         dest.mkdir(parents=True, exist_ok=True)
     elif not already:
         if dest.exists() or dest.is_symlink():

@@ -447,9 +447,12 @@ fi
 # Sync dotfiles via Python
 # -----------------------------
 echo "Syncing dotfiles to $TARGET_DIR..."
+# The engine has the same guard as this script, so -f goes through to it.
+SYNC_FORCE=""
+[ "$FORCE" -eq 1 ] && SYNC_FORCE="--force"
 if [ "$DRY_RUN" -eq 1 ]; then
     python3 "$SCRIPT_DIR/lib/sync-dotfiles" --dry-run "$TARGET_DIR"
-elif ! python3 "$SCRIPT_DIR/lib/sync-dotfiles" "$TARGET_DIR"; then
+elif ! python3 "$SCRIPT_DIR/lib/sync-dotfiles" ${SYNC_FORCE:+"$SYNC_FORCE"} "$TARGET_DIR"; then
     echo "Error: sync-dotfiles failed. Aborting."
     exit 1
 fi

@@ -20,7 +20,7 @@ encrypt() {
             return 1
         fi
 
-        gpg --encrypt --armor --output "$output" -r "$recipient" && \
+        gpg --encrypt --armor --output "$output" -r "$recipient" || return 1
         echo "Encrypted message from stdin -> $output"
         return 0
     fi
@@ -65,6 +65,7 @@ encrypt() {
     else
         echo "Encryption failed."
     fi
+    return "$status"
 }
 
 # Usage: decrypt <filename.enc>
@@ -149,42 +150,6 @@ verify() {
 
     # gpg takes the signature first, then the data.
     gpg --verify "$sig_file" "$input"
-}
-
-# Usage: __are_secrets_loaded
-#
-# Return 0 when every key in .secrets is in the environment, or only the named
-# keys when arguments are given.
-__are_secrets_loaded() {
-    local secrets_file="$HOME/.secrets"
-    if [[ ! -f "$secrets_file" ]]; then
-        return 0
-    fi
-
-    if [[ $# -gt 0 ]]; then
-        local key
-        for key in "$@"; do
-            if [[ -z "${!key}" ]]; then
-                return 1
-            fi
-        done
-        return 0
-    fi
-
-    # Check all keys in the file. The `|| [[ -n ... ]]` reads a last line that
-    # carries no newline.
-    local line key
-    while IFS= read -r line || [[ -n "$line" ]]; do
-        [[ -z "$line" || "$line" == \#* ]] && continue
-        if [[ "$line" =~ ^([A-Za-z0-9_]+)= ]]; then
-            key="${BASH_REMATCH[1]}"
-            if [[ -z "${!key}" ]]; then
-                return 1
-            fi
-        fi
-    done < "$secrets_file"
-
-    return 0
 }
 
 # Usage: add_secret API_KEY

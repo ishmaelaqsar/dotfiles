@@ -16,6 +16,10 @@
 
 set -u
 
+case "${1:-}" in
+    -h|--help) sed -n '2,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'; exit 0 ;;
+esac
+
 if ! command -v fzf >/dev/null 2>&1; then
     # The popup closes when this exits, so the message names the package, and
     # the sleep keeps it on screen.

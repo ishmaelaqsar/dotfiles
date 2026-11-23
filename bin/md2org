@@ -6,10 +6,10 @@
 # changed sentence and not a reflowed paragraph.
 set -euo pipefail
 
-if [ $# -eq 0 ]; then
-    echo "Usage: md2org FILE.md [FILE.md ...]" >&2
-    exit 2
-fi
+case "${1:-}" in
+    -h|--help) echo "Usage: md2org FILE.md [FILE.md ...]"; exit 0 ;;
+    "")        echo "Usage: md2org FILE.md [FILE.md ...]" >&2; exit 2 ;;
+esac
 
 # Name the package rather than leaving the shell to say "command not found".
 # lib/pkgconf.py knows the name for this host's package manager. readlink finds

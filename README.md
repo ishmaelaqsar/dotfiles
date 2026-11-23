@@ -84,8 +84,9 @@ the debugger. Run them by hand, on a machine that needs them. They are idempoten
 | `setup-emacs.sh` | Emacs and the packages `init.el` selects | `eglot`, built in | none |
 | `setup-yk.sh` | [yk](https://github.com/ishmaelaqsar/yk), the YubiKey maintenance tool | none | none |
 
-The scripts share `lib/pkg.sh` and the `toolchain` rows of the package table. They write shell
-init to `~/.bashrc.d/` with a marker, so cleanup can find it, and never write a tracked dotfile.
+The scripts that install a system package share `lib/pkg.sh` and the `toolchain` rows of the
+package table. `setup-java.sh` writes its shell init to `~/.bashrc.d/` with a marker, so cleanup
+can find it. No script writes a tracked dotfile.
 
 ### Cleanup
 
@@ -99,7 +100,8 @@ it, and the list names it too.
 
 ## Scripts in bin/
 
-`install.sh` links each of these into `~/bin`. Every one prints its help with `--help`. `bin/`
+`install.sh` links each of these into `~/bin`. Every one prints its help with `--help`, and
+`docker` prints the podman help. `bin/`
 holds only the commands you run; the engines they share live in `lib/`, and `dotfiles sync`
 reaches the symlink engine.
 
@@ -130,11 +132,12 @@ a script cannot change the directory of its caller. Every other argument goes to
 | `dotfiles update` | Pull, link the files, then check this machine. It names the files that need a full `./install.sh`. |
 | `dotfiles status` | The branch, the gap to the upstream, the uncommitted edits, and one line on the machine. |
 | `dotfiles doctor` | Every check for this machine. The same report as `./install.sh --check`. |
-| `dotfiles sync` | Link the files, and nothing else. It passes `-n`, `--check`, and a target directory through. |
+| `dotfiles sync` | Link the files, and nothing else. It passes `-n`, `--check`, `-f`, and a target directory through. |
 | `dotfiles edit [name]` | Find one tracked dotfile and open it in `$VISUAL` or `$EDITOR`. |
 | `dotfiles path` | Print the repository root. |
 
-`update` refuses to run when a different checkout owns `$HOME`, as `install.sh` does.
+`update` and `sync` refuse to run when a different checkout owns `$HOME`, as `install.sh` does.
+`sync -f` overrides that.
 
 ---
 
@@ -145,6 +148,8 @@ CI runs on every push to `main` and on every pull request, from `.github/workflo
 - **parity**: `test/pkg-parity.sh` proves that `lib/pkg.sh` and `lib/pkgconf.py` read every row of
   `lib/packages.conf` the same way.
 - **shellcheck**: every tracked file with a `sh` or `bash` shebang, at warning level and up.
+- **sync**: `test/sync.sh` runs the symlink engine against scratch home directories. It must
+  leave the repository files alone, and refuse a home directory that another checkout owns.
 - **hooks**: `test/hooks.sh` runs the git hooks in a scratch repository. They must stop a token, a
   `--no-verify` commit at the push, and a push whose commits they cannot list.
 - **python**: every Python entry point byte-compiles.
@@ -158,6 +163,7 @@ The same checks run locally:
 
 ```bash
 bash test/pkg-parity.sh
+bash test/sync.sh
 bash test/hooks.sh
 docker run --rm -v "$PWD":/repo:ro debian:stable bash /repo/test/linux-smoke.sh quick
 emacs --batch -l dotfiles/.config/emacs/early-init.el --eval '(package-initialize)' \
@@ -334,7 +340,7 @@ needs.
 ## tmux
 
 The config is `dotfiles/.config/tmux/tmux.conf`, and the menus it reads are in
-`dotfiles/.config/tmux/menu/`. It needs tmux 3.2 or newer. **C-x is the leader**, as in Emacs:
+`dotfiles/.config/tmux/menu/`. It needs tmux 3.4 or newer. **C-x is the leader**, as in Emacs:
 it opens a menu of the keys it accepts, the way `which-key` does, and the keys work without
 reading the menu. Six rows open a submenu:
 

@@ -593,7 +593,7 @@ def cmd_ip(args):
             file=sys.stderr,
         )
         print(
-            f"   You can install it with: vm setup -n {name} -u <username>",
+            f"   You can install it with: vm -n {name} -u <username> setup",
             file=sys.stderr,
         )
         sys.exit(1)
@@ -736,7 +736,7 @@ def cmd_setup(args):
     try:
         subprocess.run(ssh_cmd, check=True)
         print(f"\nSetup complete. The machine now reports its address.")
-        print(f"   Try: vm status -n {name}")
+        print(f"   Try: vm -n {name} status")
     except subprocess.CalledProcessError:
         print("\nError: Setup failed.", file=sys.stderr)
         print(
