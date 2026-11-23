@@ -233,9 +233,8 @@ TABLE_TOOLS="$(while IFS= read -r commands; do printf '%s ' "$(__pkg_primary "$c
 echo "  install.sh:    ${TABLE_TOOLS}opencode ghostty, and yay on Arch"
 echo "  System units left enabled (disable by hand): pcscd.socket, paccache.timer"
 echo "  The podman machine on macOS stays: podman machine rm"
-for local_file in "$HOME/.config/ghostty/config.local" "$HOME/.config/hypr/local.conf"; do
-    [ -f "$local_file" ] && echo "  Machine-local, and yours to keep or delete: $local_file"
-done
+[ -f "$HOME/.config/ghostty/config.local" ] \
+    && echo "  Machine-local, and yours to keep or delete: $HOME/.config/ghostty/config.local"
 echo "  setup-c.sh:    build-essential/base-devel gdb lldb clangd cmake valgrind"
 echo "  setup-go.sh:   go"
 echo "  setup-sbcl.sh: sbcl"

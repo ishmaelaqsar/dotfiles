@@ -38,8 +38,8 @@ install Emacs; `setup-emacs.sh` does.
 - `./install.sh /some/dir` is a **probe run**: it writes the file layout into that directory and
   skips the packages, the git config, and the GPG keyring. Use it to test a change.
 
-In a terminal, the script asks before each optional group: the packages, the desktop steps, the
-Hyprland helpers, OpenCode, and Ghostty. Enter keeps the default, which is yes. `-y` skips the
+In a terminal, the script asks before each optional group: the packages, the desktop steps,
+OpenCode, and Ghostty. Enter keeps the default, which is yes. `-y` skips the
 questions, and so does a run with no terminal, such as the dev-container hook or an agent shell.
 The script refuses to run when a different dotfiles checkout owns `~/.dotfiles`; `-f` overrides
 that. It repeats every warning as a numbered summary at the end.
@@ -66,7 +66,7 @@ warning, because both steps are best-effort. Run `./install.sh` to repair what i
 `lib/packages.conf` holds every package as one row: the commands it provides, the tags that
 select it, and per-manager package names. Its header documents the format. `lib/pkg.sh` reads the
 table, so a new tool is a new row and no script change. The tags are `base`, `linux`, `desktop`,
-`arch`, `hyprland`, `toolchain`, and `virt`.
+`arch`, `toolchain`, and `virt`.
 
 ### Language toolchains
 
@@ -92,8 +92,8 @@ init to `~/.bashrc.d/` with a marker, so cleanup can find it, and never write a 
 `./cleanup.sh` undoes an install: the symlinks, the managed `~/.bashrc.d` files, the fonts, the
 generated config, and the git settings. `-a` also removes the toolchains, but never `~/go`. It
 refuses to run on a machine that a different checkout owns, and it never uninstalls a system
-package; it prints the list instead. The machine-local `config.local` and `local.conf` stay,
-because you edit them, and the list names them too.
+package; it prints the list instead. The machine-local `config.local` stays, because you edit
+it, and the list names it too.
 
 ---
 
@@ -393,14 +393,14 @@ tracked, because it is machine-specific and unreadable in a diff.
 
 The managed keys: the Emacs key theme, the dark colour scheme, and 0xProto as the monospace
 font. Caps Lock as Control, and the key-repeat rates. Night Light, and fractional scaling. Ghostty
-as the desktop terminal, and the Super layout. GTK apps under Hyprland read the key theme and the
-colour scheme from the same place. The script skips the schemas that only GNOME Shell installs.
+as the desktop terminal, and the Super layout. The script skips the schemas that only GNOME Shell
+installs.
 
 ### The Super layout
 
-Super is the window-manager key. `bin/gnome-settings` and `dotfiles/.config/hypr/hyprland.conf`
-bind the **same keys**, so the hands learn one layout. The terminal shortcuts do not match macOS:
-Linux keeps `ctrl+shift+…`, because `Ctrl+C` cannot be the copy key in a terminal.
+Super is the window-manager key, and `bin/gnome-settings` sets the layout. The terminal
+shortcuts do not match macOS: Linux keeps `ctrl+shift+…`, because `Ctrl+C` cannot be the copy key
+in a terminal.
 
 | Key | Action |
 | :--- | :--- |
@@ -408,56 +408,23 @@ Linux keeps `ctrl+shift+…`, because `Ctrl+C` cannot be the copy key in a termi
 | `Super+e` | An Emacs frame on the running daemon. |
 | `Super+b` | The default web browser. |
 | `Super+n` | The home folder in the default file manager. |
-| `Super+Space` | The app launcher: the GNOME app grid, or `fuzzel` on Hyprland. |
+| `Super+Space` | The app grid, which is the launcher. |
 | `` Super+` `` | The drop-down terminal. |
 | `Super+Shift+s` | Screenshot of a region to the clipboard. |
 | `Super+Escape` | Lock the screen. |
+| `Super+q` | Close the window. |
+| `Super+f` | Full screen. |
+| `Super+m` | Toggle maximised. |
+| `Super+h` / `Super+l` | Tile left or right. |
+| `Super+k` / `Super+j` | Maximise or unmaximise. |
+| `Super+Tab` | Switch application. |
+| `Super+1…4` | Jump to that workspace. |
+| `Super+Shift+1…4` | Move the window to that workspace. |
+| `Super+Alt+Left/Right` | Previous or next workspace. |
 
-| Key | GNOME | Hyprland |
-| :--- | :--- | :--- |
-| `Super+q` | Close the window. | Close the window. |
-| `Super+f` | Full screen. | Full screen. |
-| `Super+m` | Toggle maximised. | Maximise without hiding the bar. |
-| `Super+h` / `Super+l` | Tile left or right. | Focus left or right. |
-| `Super+k` / `Super+j` | Maximise or unmaximise. | Focus up or down. |
-| `Super+Shift+h j k l` | | Move the window that way. |
-| `Super+Ctrl+h j k l` | | Resize the window. |
-| `Super+v`, `Super+p`, `Super+s` | | Float, pseudo-tile, toggle the split direction. |
-| `Super+Tab` | Switch application. | Cycle the windows. |
-| `Super+1…4` | Jump to that workspace. | The same, and 5 and 6. |
-| `Super+Shift+1…4` | Move the window to that workspace. | The same. |
-| `Super+Alt+Left/Right` | Previous or next workspace. | The same. |
-| `Super+Shift+e` | | **End the session.** It asks nothing, one Shift from `Super+e`. |
-
-GNOME has no directional focus, so `h j k l` tile and maximise there. The layout displaces some
-GNOME defaults, and `gnome-settings restore` puts every one back. The workspaces become static,
-because a dynamic count has nothing to jump to.
-
-### Hyprland
-
-When `Hyprland` is on `PATH`, `install.sh` activates the `hyprland` tag: `fuzzel`, `waybar`,
-`mako`, `hyprlock`, `hypridle`, `grim` and `slurp`, `brightnessctl`, `pavucontrol`, and two
-portals, with their configs under `dotfiles/.config/`. It does not install Hyprland itself.
-Machine-local settings, such as monitors, scale, wallpaper, and `kb_layout`, go in
-`~/.config/hypr/local.conf`, which `install.sh` creates with a commented example. The main config
-sources it last, so a line there wins.
-
-Three things GNOME does for free, which Hyprland does only when told. `hypridle` dims, locks,
-and blanks the screen on a timer. The volume, mute, and brightness keys are bound to `wpctl` and
-`brightnessctl`. GTK3 reads `dotfiles/.config/gtk-3.0/settings.ini` for the dark theme, because
-no settings daemon runs.
-
-`Super+x` opens a chord, as `C-x` does in Emacs and tmux. The next key runs one window command
-and closes the chord, and waybar shows `C-x window` while it is open:
-
-| Chord | Emacs | Hyprland |
-| :--- | :--- | :--- |
-| `Super+x 0` | `delete-window` | Close the window. |
-| `Super+x 1` | `delete-other-windows` | Full screen. |
-| `Super+x 2` | `split-window-below` | The next window opens under this one. |
-| `Super+x 3` | `split-window-right` | The next window opens to the right. |
-| `Super+x o` | `other-window` | Focus the next window. |
-| `Escape`, `C-g` | `keyboard-quit` | Leave the chord. |
+GNOME has no directional focus, so `h j k l` tile and maximise. The layout displaces some GNOME
+defaults, and `gnome-settings restore` puts every one back. The workspaces become static, because
+a dynamic count has nothing to jump to.
 
 ### Drop-down terminal
 
@@ -471,9 +438,6 @@ After the first install, log out and back in, because the shell loads a new exte
 only. Then set the hotkey in the extension's preferences. `` Super+` `` works, because
 `gnome-settings` clears the GNOME `switch-group` binding that would otherwise take it.
 `gnome-settings` does not manage the extension's own keys.
-
-Hyprland needs no extension. `hyprland.conf` starts one Ghostty window on the special workspace
-`term`, and `` Super+` `` toggles that workspace over whatever is on screen.
 
 ### SSH agent
 

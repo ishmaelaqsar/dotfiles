@@ -139,8 +139,6 @@ fi
 # each one off. Everything else — the symlinks, the git config, the GPG
 # agent — always runs, because without it the machine is not installed.
 WANT_PACKAGES=1
-WANT_HYPRLAND=0
-command -v Hyprland >/dev/null 2>&1 && WANT_HYPRLAND=1
 WANT_OPENCODE=1
 WANT_GHOSTTY=1
 
@@ -173,7 +171,6 @@ __active_tags() {
     [[ "$OSTYPE" != darwin* ]] && ACTIVE_TAGS+=(linux)
     [ "$IS_GRAPHICAL" -eq 1 ] && ACTIVE_TAGS+=(desktop)
     command -v pacman >/dev/null 2>&1 && ACTIVE_TAGS+=(arch)
-    [ "$WANT_HYPRLAND" -eq 1 ] && ACTIVE_TAGS+=(hyprland)
     return 0
 }
 __active_tags
@@ -374,10 +371,6 @@ if [ "$INTERACTIVE" -eq 1 ]; then
     if [ "$IS_GRAPHICAL" -eq 1 ] && [[ "$OSTYPE" != darwin* ]]; then
         __ask "Desktop steps: the clipboard package, the GNOME settings and keys, the Quake Terminal extension?" \
             || IS_GRAPHICAL=0
-    fi
-    if [ "$WANT_HYPRLAND" -eq 1 ]; then
-        __ask "Hyprland is installed. Install its session helpers (fuzzel, waybar, mako, hyprlock, grim, slurp, portal)?" \
-            || WANT_HYPRLAND=0
     fi
     if [ "$IN_CONTAINER" -eq 0 ] && ! command -v opencode >/dev/null 2>&1; then
         __ask "Install OpenCode, the terminal agent?" || WANT_OPENCODE=0
@@ -761,22 +754,6 @@ EOF
     fi
 fi
 
-# Hyprland reads local.conf for the monitors and the wallpaper of one machine.
-# `source =` wants the file to exist, so create an empty one.
-HYPR_TARGET_DIR="$TARGET_DIR/.config/hypr"
-if [ "$WANT_HYPRLAND" -eq 1 ] && [ -d "$HYPR_TARGET_DIR" ] && [ ! -e "$HYPR_TARGET_DIR/local.conf" ]; then
-    if [ "$DRY_RUN" -eq 1 ]; then
-        echo "  [dry-run] write $HYPR_TARGET_DIR/local.conf"
-    else
-        echo "Creating $HYPR_TARGET_DIR/local.conf for the machine-local Hyprland settings..."
-        cat <<'EOF' > "$HYPR_TARGET_DIR/local.conf"
-# Machine-local Hyprland settings — not tracked by the dotfiles repo.
-# Monitors, scale, and a wallpaper go here. For example:
-# monitor = , preferred, auto, 1
-EOF
-    fi
-fi
-
 # -----------------------------
 # systemd user units (Linux)
 # -----------------------------
@@ -855,9 +832,8 @@ fi
 # -----------------------------
 # gsettings is GNOME's `defaults write`. bin/gnome-settings holds the key
 # allowlist and saves the previous values, so cleanup.sh can undo this. It
-# runs on any desktop with gsettings: GTK apps under Hyprland read the key
-# theme and the colour scheme from the same place, and the script skips the
-# schemas that only GNOME Shell installs.
+# runs on any desktop with gsettings, and skips the schemas that only GNOME
+# Shell installs.
 if [ "$IS_HOME_INSTALL" -eq 1 ] && [ "$IN_CONTAINER" -eq 0 ] && [ "$IS_GRAPHICAL" -eq 1 ] \
    && command -v gsettings >/dev/null 2>&1; then
     echo "Applying GNOME settings..."

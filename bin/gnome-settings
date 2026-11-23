@@ -44,13 +44,11 @@ SHELL_KEYS = "org.gnome.shell.keybindings"
 MUTTER_KEYS = "org.gnome.mutter.keybindings"
 
 # App launchers: (slug, name, command, binding). Each one becomes a custom
-# keybinding under KB_SCHEMA, at a path this repository owns.
-# dotfiles/.config/hypr/hyprland.conf follows the same Super layout, with a
-# few divergent chords — the README's keybinding table is the reference.
-# The trailing slash is part of a gsettings path.
+# keybinding under KB_SCHEMA, at a path this repository owns. The README lists
+# the whole Super layout. The trailing slash is part of a gsettings path.
 LAUNCHERS = [
-    # Super+Return is the i3/sway/Hyprland idiom for "terminal", and GNOME
-    # leaves the key free.
+    # Super+Return opens a terminal in i3 and sway, and GNOME leaves the key
+    # free.
     ("terminal", "Ghostty", "ghostty", "<Super>Return"),
     # A new frame on the running daemon, and start the daemon when none runs.
     ("emacs", "Emacs", "emacsclient -c --alternate-editor=", "<Super>e"),
