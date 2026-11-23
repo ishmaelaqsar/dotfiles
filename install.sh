@@ -2,16 +2,17 @@
 set -euo pipefail
 
 # =============================================================================
-# Personal dotfiles installer — macOS, Debian, Arch (GNOME), Fedora.
+# Personal dotfiles installer for macOS, Debian, Arch (GNOME), and Fedora.
 #
 # Usage: ./install.sh [-f] [-n] [-c] [-y] [--desktop|--no-desktop] [target-dir]
 #
-# A non-$HOME target is a probe run: file layout only, all live-state steps
-# (git --global, GPG keyring/agent, packages) are skipped.
+# A non-$HOME target is a probe run. It creates the file layout only, and
+# skips every live-state step (git --global, the GPG keyring and agent,
+# packages).
 #
 # In a terminal the script asks before each optional group (packages, the
 # desktop steps, OpenCode, Ghostty). With no terminal on stdin, or with -y,
-# the detection decides and nothing asks.
+# the detection sets every optional step, and the script asks nothing.
 # =============================================================================
 
 # -----------------------------
@@ -31,14 +32,14 @@ Usage: ./install.sh [-f] [-n] [-c] [-y] [--desktop|--no-desktop] [target-dir]
   -f              install even when another dotfiles checkout owns ~/.dotfiles
   -n, --dry-run   print every change without making one
   -c, --check     report what is missing or has drifted, then exit
-  -y, --yes       ask nothing; let the detection decide every optional step
+  -y, --yes       ask nothing; the detection sets every optional step
   --desktop       run the desktop steps (GNOME settings, clipboard) regardless
-  --no-desktop    skip them, whatever the session looks like
+  --no-desktop    skip them, whatever the detection finds
   -h, --help      show this text
 
-A non-$HOME target is a probe run: file layout only, no live-state steps.
-In a terminal the script asks before each optional group. Without one it
-behaves as if -y was given.
+A non-$HOME target is a probe run. It creates the file layout only, and runs
+no live-state step. In a terminal the script asks before each optional group.
+Without one it behaves as with -y.
 EOF
 }
 
@@ -57,14 +58,14 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-# --check reads the machine and changes nothing, so it beats --dry-run.
+# --check reads the machine and changes nothing, so it overrides --dry-run.
 if [ "$CHECK" -eq 1 ]; then
     DRY_RUN=0
 fi
 
-# python3 runs the symlink sync, the GNOME settings and the secrets hook. On a
-# fresh macOS box /usr/bin/python3 is a stub that only prompts for the Xcode
-# Command Line Tools, so test that it runs rather than that it exists.
+# python3 runs the symlink sync, the GNOME settings, and the secrets hook. On
+# a new macOS machine, /usr/bin/python3 is a stub that only prompts for the
+# Xcode Command Line Tools. So test that it runs, not that it exists.
 if ! python3 -c '' >/dev/null 2>&1; then
     echo "Error: no working python3 — install.sh needs it for lib/sync-dotfiles." >&2
     if [[ "$OSTYPE" == darwin* ]]; then
@@ -75,14 +76,15 @@ if ! python3 -c '' >/dev/null 2>&1; then
     exit 1
 fi
 
-# Exported, so the shared helpers in lib/pkg.sh plan instead of installing.
+# Export the variable, so that the shared helpers in lib/pkg.sh plan the work
+# and install nothing.
 export DOTFILES_DRY_RUN="$DRY_RUN"
 if [ "$DRY_RUN" -eq 1 ]; then
     echo "=== Dry run: nothing on this machine changes. ==="
 fi
 
 TARGET_DIR="${TARGET_ARG:-$HOME}"
-TARGET_DIR="${TARGET_DIR%/}"           # normalise trailing slash so the $HOME test holds
+TARGET_DIR="${TARGET_DIR%/}"           # normalise the trailing slash, so the $HOME test works
 [ -z "$TARGET_DIR" ] && TARGET_DIR="/"
 
 # Live-state steps run only for a real home install
@@ -90,7 +92,8 @@ IS_HOME_INSTALL=0
 [ "$TARGET_DIR" = "$HOME" ] && IS_HOME_INSTALL=1
 
 # Dev containers get symlinks and config only — no packages, fonts, or apps.
-# DOTFILES_FORCE_HOST=1 disables the detection (container-based testing).
+# DOTFILES_FORCE_HOST=1 disables the detection, for a test that runs in a
+# container.
 IN_CONTAINER=0
 if [ -z "${DOTFILES_FORCE_HOST:-}" ]; then
     if [ -n "${REMOTE_CONTAINERS:-}" ] || [ -n "${CONTAINER_ID:-}" ] || [ -n "${CODESPACES:-}" ] || [ -f /.dockerenv ]; then
@@ -98,14 +101,16 @@ if [ -z "${DOTFILES_FORCE_HOST:-}" ]; then
     fi
 fi
 
-# Detect a desktop. This gates desktop-only packages and GNOME settings, so a
-# server or a container does not pull in a clipboard tool it cannot use.
+# Detect a desktop. The result controls the desktop-only packages and the
+# GNOME settings, so a server or a container does not install a clipboard
+# tool it cannot use.
 IS_GRAPHICAL=0
 if [ -n "${WAYLAND_DISPLAY:-}" ] || [ -n "${DISPLAY:-}" ] || command -v gnome-shell >/dev/null 2>&1; then
     IS_GRAPHICAL=1
 fi
-# --desktop / --no-desktop beat the detection. Needed for an install over ssh
-# into a desktop box (no DISPLAY), and for a server that happens to have X libs.
+# --desktop and --no-desktop override the detection. You need them for an
+# install over ssh into a desktop machine (no DISPLAY), and for a server that
+# has X libraries.
 if [ -n "$DESKTOP_OVERRIDE" ]; then
     IS_GRAPHICAL="$DESKTOP_OVERRIDE"
 fi
@@ -118,10 +123,10 @@ SOURCE_BIN_DIR="$SCRIPT_DIR/bin"
 DOTFILES_DIR="$SCRIPT_DIR/dotfiles"
 
 # -----------------------------
-# What a finished install looks like
+# What a finished install contains
 # -----------------------------
-# The global git keys. --check tests them, the git step writes them, and
-# cleanup.sh unsets them, all from this one list.
+# lib/gitconfig.sh holds the global git keys. --check tests them, the git step
+# writes them, and cleanup.sh unsets them, all from this one list.
 source "$SCRIPT_DIR/lib/gitconfig.sh"
 
 TARGET_BIN_DIR="$TARGET_DIR/bin"
@@ -135,17 +140,17 @@ else
     FONT_DIR="$TARGET_DIR/.local/share/fonts"
 fi
 
-# The optional groups. The detection sets them, and the questions can turn
-# each one off. Everything else — the symlinks, the git config, the GPG
-# agent — always runs, because without it the machine is not installed.
+# These are the optional groups. The detection sets them, and the questions
+# can turn each one off. Everything else — the symlinks, the git config, the
+# GPG agent — always runs, because without it the machine is not installed.
 WANT_PACKAGES=1
 WANT_OPENCODE=1
 WANT_GHOSTTY=1
 
 # Ask before an optional group when a person is at the keyboard. A pipe, the
-# dev-container hook, or an agent shell has no terminal on stdin, and a
-# question there would hang, so those runs take the detection as it stands.
-# -y does the same in a terminal. The modes that change nothing never ask.
+# dev-container hook, or an agent shell has no terminal on stdin. A question
+# there would block, so those runs take the detection as it is. -y does the
+# same in a terminal. In the modes that change nothing, the script never asks.
 INTERACTIVE=0
 if [ "$ASSUME_YES" -eq 0 ] && [ "$DRY_RUN" -eq 0 ] && [ "$CHECK" -eq 0 ] && [ "$IS_HOME_INSTALL" -eq 1 ]; then
     if [ -t 0 ]; then
@@ -155,7 +160,8 @@ if [ "$ASSUME_YES" -eq 0 ] && [ "$DRY_RUN" -eq 0 ] && [ "$CHECK" -eq 0 ] && [ "$
     fi
 fi
 
-# __ask "question" — 0 for yes. Enter is yes. Always yes when not interactive.
+# __ask "question" returns 0 for yes. Enter is yes. The answer is always yes
+# when the run is not interactive.
 __ask() {
     local answer
     [ "$INTERACTIVE" -eq 1 ] || return 0
@@ -163,9 +169,9 @@ __ask() {
     [[ ! "$answer" =~ ^[Nn] ]]
 }
 
-# Which rows of lib/packages.conf apply to this machine. A row installs when
-# all of its tags are active. Computed after the questions, because a "no"
-# removes a tag.
+# The active tags select the rows of lib/packages.conf that apply to this
+# machine. install.sh installs a row when all of its tags are active. The
+# script computes the tags after the questions, because a "no" removes a tag.
 __active_tags() {
     ACTIVE_TAGS=(base)
     [[ "$OSTYPE" != darwin* ]] && ACTIVE_TAGS+=(linux)
@@ -176,8 +182,8 @@ __active_tags() {
 __active_tags
 
 # Not every entry in bin/ is a script to link. Python writes its byte-code
-# cache next to the scripts it runs, and a cache directory in ~/bin is junk.
-# Both the link step and --check skip the same entries.
+# cache next to the scripts it runs, and a cache directory in ~/bin is of no
+# use. Both the link step and --check skip the same entries.
 __skip_bin_entry() {
     case "$(basename "$1")" in
         __pycache__|*.pyc) return 0 ;;
@@ -219,10 +225,11 @@ PKG_MGR="$(__detect_pkg_mgr)"
 # -----------------------------
 # Check mode  (reads the machine, changes nothing)
 # -----------------------------
-# Reports whether the machine matches a finished install, without a real run.
-# A missing or drifted file is a failure, because install.sh always writes it.
-# A missing package is only a warning: packages are best-effort, and install.sh
-# itself warns and continues when one has no package on this platform.
+# Check mode reports whether the machine matches a finished install, without
+# a real run. A missing or drifted file is a failure, because install.sh
+# always writes it. A missing package is only a warning. Packages are
+# best-effort, and install.sh itself warns and continues when one has no
+# package on this platform.
 CHECK_FAILURES=0
 __check_fail() {
     echo "  FAIL: $*"
@@ -279,13 +286,13 @@ __check_install() {
     while IFS= read -r commands; do
         state=0
         __pkg_present "$commands" || state=$?
-        # 2 means no command answers to the row, so PATH proves nothing
+        # 2 means the row names no command, so PATH proves nothing
         case "$state" in 0|2) continue ;; esac
         primary="$(__pkg_primary "$commands")"
         __warn "$primary not on PATH (package $(__pkg_name "$PKG_MGR" "$primary"))."
     done < <(__pkg_select "${ACTIVE_TAGS[@]}")
 
-    # Live state, so a probe run cannot judge it
+    # The global git config is live state, so a probe run cannot check it
     if [ "$IS_HOME_INSTALL" -eq 0 ]; then
         echo "[probe] Skipping the global git config check."
     elif command -v git >/dev/null 2>&1; then
@@ -297,8 +304,8 @@ __check_install() {
         done <<< "$GIT_BASE_CONFIG"
         [ "$CHECK_FAILURES" -eq "$before" ] && echo "  ok: identity and ignore files set"
 
-        # Only when delta is installed: without it, install.sh leaves the
-        # default pager alone on purpose.
+        # Check these keys only when delta is installed. Without delta,
+        # install.sh keeps the default pager on purpose.
         if command -v delta >/dev/null 2>&1; then
             before="$CHECK_FAILURES"
             while IFS='=' read -r key value; do
@@ -361,8 +368,9 @@ fi
 # -----------------------------
 # The questions  (a terminal, a home install, and no -y)
 # -----------------------------
-# One question per optional group, and only when the group applies to this
-# machine. Each answer sets the variable that the step already tests.
+# The script asks one question per optional group, and only when the group
+# applies to this machine. Each answer sets the variable that the step already
+# tests.
 if [ "$INTERACTIVE" -eq 1 ]; then
     echo "Optional steps for this machine. Enter keeps the default."
     if [ "$IN_CONTAINER" -eq 0 ] && [ "$PKG_MGR" != "none" ]; then
@@ -382,8 +390,8 @@ if [ "$INTERACTIVE" -eq 1 ]; then
     echo
 fi
 
-# Arch with no AUR helper: build one, then detect again so the rest of the run
-# (and setup-java.sh's jdtls) can reach the AUR.
+# On Arch with no AUR helper, build one. Then detect again, so that the rest
+# of the run (and setup-java.sh's jdtls) can use the AUR.
 if [ "$PKG_MGR" = "pacman" ] && [ "$IS_HOME_INSTALL" -eq 1 ] && [ "$IN_CONTAINER" -eq 0 ] && [ "$WANT_PACKAGES" -eq 1 ]; then
     if __bootstrap_aur_helper; then
         PKG_MGR="$(__detect_pkg_mgr)"
@@ -400,11 +408,11 @@ elif [ "$IS_HOME_INSTALL" -eq 1 ] && [ "$PKG_MGR" != "none" ]; then
     echo "Installing packages via $PKG_MGR (tags: ${ACTIVE_TAGS[*]})..."
     __pkg_refresh "$PKG_MGR"
 
-    # The list itself lives in lib/packages.conf, selected by tag.
+    # The list itself is in lib/packages.conf, selected by tag.
     __pkg_install_tagged "$PKG_MGR" "${ACTIVE_TAGS[@]}"
 
-    # The system units those packages bring, which a package install alone
-    # does not start.
+    # Enable the system units that those packages install. A package install
+    # alone does not start them.
     if [[ "$OSTYPE" != darwin* ]] && command -v systemctl >/dev/null 2>&1; then
         # pcscd is socket-activated. Without the socket, gpg --card-status
         # fails with "selecting card failed: Service is not running".
@@ -412,7 +420,7 @@ elif [ "$IS_HOME_INSTALL" -eq 1 ] && [ "$PKG_MGR" != "none" ]; then
         __pkg_sudo systemctl enable --now pcscd.socket \
             || __warn "could not enable pcscd.socket — enable it manually."
 
-        # paccache.timer ships with pacman-contrib and trims the cache weekly.
+        # paccache.timer is part of pacman-contrib and trims the cache weekly.
         # Without it /var/cache/pacman/pkg grows without limit.
         if command -v paccache >/dev/null 2>&1; then
             echo "  -> Enabling paccache.timer"
@@ -420,9 +428,9 @@ elif [ "$IS_HOME_INSTALL" -eq 1 ] && [ "$PKG_MGR" != "none" ]; then
                 || __warn "could not enable paccache.timer — enable it manually."
         fi
 
-        # podman's API socket is what lazydocker connects to. The podman
-        # package ships it as a user unit, so no sudo, but it needs a user
-        # session to enable into.
+        # lazydocker connects to podman's API socket. The podman package
+        # installs the socket as a user unit. The enable therefore needs no
+        # sudo, but it needs a user session.
         if command -v podman >/dev/null 2>&1 && [ -d "/run/user/$(id -u)" ]; then
             echo "  -> Enabling podman.socket"
             __run systemctl --user enable --now podman.socket \
@@ -430,8 +438,8 @@ elif [ "$IS_HOME_INSTALL" -eq 1 ] && [ "$PKG_MGR" != "none" ]; then
         fi
     fi
 
-    # podman on macOS runs in a VM. Create it once; starting it is a manual
-    # `podman machine start`, because the VM costs memory while it runs.
+    # podman on macOS runs in a VM. Create the VM once. You start it manually
+    # with `podman machine start`, because the VM uses memory while it runs.
     if [[ "$OSTYPE" == darwin* ]] && command -v podman >/dev/null 2>&1 \
        && [ -z "$(podman machine list --format '{{.Name}}' 2>/dev/null)" ]; then
         echo "  -> Creating the podman machine (start it with: podman machine start)"
@@ -444,10 +452,10 @@ else
 fi
 
 # -----------------------------
-# Sync dotfiles via Python
+# Sync dotfiles with Python
 # -----------------------------
 echo "Syncing dotfiles to $TARGET_DIR..."
-# The engine has the same guard as this script, so -f goes through to it.
+# The engine has the same guard as this script, so pass -f on to it.
 SYNC_FORCE=""
 [ "$FORCE" -eq 1 ] && SYNC_FORCE="--force"
 if [ "$DRY_RUN" -eq 1 ]; then
@@ -460,9 +468,9 @@ fi
 # -----------------------------
 # Workspace directory
 # -----------------------------
-# .bash_profile exports WORKSPACE, and the fuzzy-find helpers search it. The
-# directory is created here, because a login shell must not build the home
-# directory as a side effect of reading its configuration.
+# .bash_profile exports WORKSPACE, and the fuzzy-find helpers search it. This
+# step creates the directory, because a login shell must not build the home
+# directory as a side effect when it reads its configuration.
 __run mkdir -p "$TARGET_DIR/workspace"
 
 # -----------------------------
@@ -483,9 +491,9 @@ for script_path in "$SOURCE_BIN_DIR"/*; do
 
         chmod +x "$script_path"
 
-        # ln -sf deletes what is at the path. A real file, or a link that
-        # points elsewhere, moves to <name>.bak first, as lib/sync-dotfiles
-        # does for the dotfiles.
+        # ln -sf deletes what is at the path. The script first moves a real
+        # file, or a link that points elsewhere, to <name>.bak, as
+        # lib/sync-dotfiles does for the dotfiles.
         if { [ -e "$target_path" ] || [ -L "$target_path" ]; } \
            && [ "$(readlink "$target_path")" != "$script_path" ]; then
             backup="$target_path.bak"
@@ -534,8 +542,8 @@ elif command -v git &> /dev/null; then
         __run git config --global "$key" "$value"
     done <<< "$GIT_BASE_CONFIG"
 
-    # delta renders the diffs, but only after git is told to use it. Guard on
-    # the command: the package is best-effort.
+    # delta renders the diffs, but only after the git config selects it. Guard
+    # on the command, because the package is best-effort.
     if command -v delta >/dev/null 2>&1; then
         echo "  -> Using delta as the diff pager"
         while IFS='=' read -r key value; do
@@ -545,9 +553,9 @@ elif command -v git &> /dev/null; then
         echo "  -> delta not on PATH; leaving the default pager in place."
     fi
 
-    # HTTPS remotes: keep the token in the GNOME keyring, not in a cleartext
-    # ~/.git-credentials. Arch ships the helper inside git itself; other
-    # distros put it elsewhere, or not at all — hence the search.
+    # For HTTPS remotes, keep the token in the GNOME keyring, not in a
+    # cleartext ~/.git-credentials. Arch includes the helper in git itself.
+    # Other distros put it elsewhere, or do not have it, hence the search.
     if [[ "$OSTYPE" != darwin* ]]; then
         for helper in /usr/lib/git-core/git-credential-libsecret \
                       /usr/libexec/git-core/git-credential-libsecret; do
@@ -567,8 +575,9 @@ fi
 # -----------------------------
 # GPG agent configuration
 # -----------------------------
-# agent.conf is a plain file write; the agent reload and the keyring import
-# are live state (gpg reads GNUPGHOME, not GNUPG_DIR) and gated on home installs.
+# The agent.conf step only writes a file. The agent reload and the keyring
+# import are live state (gpg reads GNUPGHOME, not GNUPG_DIR), so they run for
+# a home install only.
 echo "Configuring GPG Agent..."
 
 __run mkdir -p "$GNUPG_DIR"
@@ -638,14 +647,15 @@ else
     fi
 
     # ---------------------------------------------------------------
-    # systemd user session: the SSH agent handover
+    # systemd user session: the change of SSH agent
     # ---------------------------------------------------------------
-    # .bashrc points SSH_AUTH_SOCK at gpg-agent, but that covers login shells
-    # only. Graphical apps inherit the session environment instead, where the
-    # gpg-agent SSH socket might not be listening yet, and GNOME's own SSH
-    # agent (gcr-ssh-agent, or gnome-keyring's) claims the variable and never
-    # reaches the YubiKey. ~/.config/environment.d/10-gpg-ssh.conf sets the
-    # variable session-wide; these two steps put the right agent behind it.
+    # .bashrc sets SSH_AUTH_SOCK to the gpg-agent socket, but that covers login
+    # shells only. Graphical apps inherit the session environment instead.
+    # There, the gpg-agent SSH socket might not listen yet. GNOME's own SSH
+    # agent (gcr-ssh-agent, or the one in gnome-keyring) sets the variable
+    # for itself, and it never reaches the YubiKey.
+    # ~/.config/environment.d/10-gpg-ssh.conf sets the variable for the whole
+    # session. These two steps make the correct agent listen on that socket.
     if command -v systemctl >/dev/null 2>&1 && [ -d "/run/user/$(id -u)" ]; then
         echo "  -> Enabling gpg-agent-ssh.socket"
         __run systemctl --user enable gpg-agent-ssh.socket 2>/dev/null \
@@ -692,8 +702,9 @@ else
                 | grep -m 1 "^fpr" | awk -F: '{print $10}')
             if [ -n "$FINGERPRINT" ]; then
                 echo "Setting ultimate trust for $FINGERPRINT..."
-                # --import-ownertrust is the scriptable route. The interactive
-                # --edit-key trust flow exits non-zero and trips set -e.
+                # --import-ownertrust is the scriptable method. The interactive
+                # --edit-key trust flow exits non-zero and stops the script
+                # under set -e.
                 echo "$FINGERPRINT:6:" | gpg --import-ownertrust
             fi
         fi
@@ -723,10 +734,10 @@ fi
 # -----------------------------
 # Ghostty (terminal emulator) — best-effort
 # -----------------------------
-# Ghostty ships prebuilt binaries for macOS only. On Linux each distributor
-# packages it: Arch and Ubuntu 26.04 carry it, Fedora has COPRs only. A machine
-# without the package finds nothing, so warn and go on — the config is harmless
-# without Ghostty.
+# Ghostty supplies prebuilt binaries for macOS only. On Linux each distributor
+# packages it: Arch and Ubuntu 26.04 have it, and Fedora has COPRs only. On a
+# machine without the package the install finds nothing, so warn and continue.
+# The config is harmless without Ghostty.
 if [ "$IS_HOME_INSTALL" -eq 0 ] || [ "$IN_CONTAINER" -eq 1 ] || [ "$WANT_GHOSTTY" -eq 0 ]; then
     echo "Skipping Ghostty installation."
 elif ! command -v ghostty >/dev/null 2>&1; then
@@ -742,8 +753,9 @@ elif ! command -v ghostty >/dev/null 2>&1; then
     esac
 fi
 
-# Quick-terminal opt-in: auto-enabled on macOS only; Linux needs compositor
-# setup first (see dotfiles/.config/ghostty/quick-terminal.conf).
+# The quick terminal is opt-in. install.sh enables it automatically on macOS
+# only. Linux needs compositor setup first
+# (see dotfiles/.config/ghostty/quick-terminal.conf).
 GHOSTTY_TARGET_DIR="$TARGET_DIR/.config/ghostty"
 if [[ "$OSTYPE" == darwin* ]] && [ -d "$GHOSTTY_TARGET_DIR" ] && [ ! -e "$GHOSTTY_TARGET_DIR/config.local" ]; then
     if [ "$DRY_RUN" -eq 1 ]; then
@@ -760,9 +772,10 @@ fi
 # -----------------------------
 # systemd user units (Linux)
 # -----------------------------
-# The Linux counterpart of a macOS LaunchAgent. lib/sync-dotfiles symlinks
-# dotfiles/.config/systemd/user/* into place, but systemd has to be told they
-# exist, and units with an [Install] section get enabled.
+# These units are the Linux counterpart of a macOS LaunchAgent.
+# lib/sync-dotfiles symlinks dotfiles/.config/systemd/user/* into place. This
+# step reloads systemd so that it reads them, and enables each unit that has
+# an [Install] section.
 UNIT_SRC_DIR="$DOTFILES_DIR/.config/systemd/user"
 
 if [ "$IS_HOME_INSTALL" -eq 1 ] && [ "$IN_CONTAINER" -eq 0 ] && [ -d "$UNIT_SRC_DIR" ] \
@@ -784,10 +797,10 @@ fi
 # GNOME Shell extensions
 # -----------------------------
 # Ghostty's own quick terminal needs wlr-layer-shell, which Mutter does not
-# implement. Quake Terminal does the same job from inside the shell: it drops
+# implement. Quake Terminal does the same job from inside the shell. It drops
 # down the Ghostty window that is already there, so one terminal config
-# covers macOS and Linux. `gnome-extensions` ships with gnome-shell, so no
-# extra tooling is needed — only the right build for this shell version.
+# covers macOS and Linux. `gnome-extensions` is part of gnome-shell, so the
+# step needs no extra tool, only the correct build for this shell version.
 QUAKE_UUID="quake-terminal@diegodario88.github.io"
 
 if [ "$IS_HOME_INSTALL" -eq 1 ] && [ "$IN_CONTAINER" -eq 0 ] && [ "$IS_GRAPHICAL" -eq 1 ] \
@@ -818,8 +831,9 @@ PY
             TMP_DIR="$(mktemp -d)"
             if curl -fsSL "https://extensions.gnome.org$DOWNLOAD_PATH" -o "$TMP_DIR/quake.zip" \
                 && gnome-extensions install --force "$TMP_DIR/quake.zip"; then
-                # A new extension is not loaded until the shell restarts, so an
-                # enable at this point fails on Wayland. It takes effect at login.
+                # The shell does not load a new extension until it restarts, so
+                # an enable at this point fails on Wayland. It takes effect at
+                # login.
                 gnome-extensions enable "$QUAKE_UUID" >/dev/null 2>&1 || true
                 echo "  -> Installed. Log out and back in, then set the hotkey in its preferences."
             else
@@ -847,7 +861,7 @@ fi
 # -----------------------------
 # Secrets git hooks
 # -----------------------------
-# The hook bodies live in hooks/, so a pull updates them. core.hooksPath is
+# The hook bodies are in hooks/, so a pull updates them. core.hooksPath is
 # relative, so each worktree runs its own checkout.
 if ! git -C "$SCRIPT_DIR" rev-parse --git-dir >/dev/null 2>&1; then
     echo "Skipping hook setup ($SCRIPT_DIR is not a git repository)."

@@ -1,14 +1,14 @@
 # shellcheck shell=bash
-# Shared package-manager plumbing for install.sh and setup-*.sh.
-# Usage: source this, then PKG_MGR="$(__detect_pkg_mgr)".
+# Shared package-manager helpers for install.sh and setup-*.sh.
+# Usage: source this file, then PKG_MGR="$(__detect_pkg_mgr)".
 #
-# What to install lives in packages.conf, not here. This file is the driver.
+# packages.conf holds what to install. This file is the driver.
 
 PKG_MANIFEST="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/packages.conf"
 
 # Run a command, or print it when a dry run is in progress. install.sh
-# --dry-run exports DOTFILES_DRY_RUN=1, so these helpers plan the work instead
-# of changing the machine.
+# --dry-run exports DOTFILES_DRY_RUN=1, so these helpers plan the work and do
+# not change the machine.
 __run() {
     if [ "${DOTFILES_DRY_RUN:-0}" = "1" ]; then
         printf '  [dry-run] %s\n' "$*"
@@ -17,8 +17,8 @@ __run() {
     "$@"
 }
 
-# __run with the command's output discarded. A redirect on __run itself would
-# discard the dry-run line too.
+# The same as __run, but it discards the output of the command. A redirect on
+# __run itself would discard the dry-run line too.
 __run_quiet() {
     if [ "${DOTFILES_DRY_RUN:-0}" = "1" ]; then
         printf '  [dry-run] %s\n' "$*"
@@ -47,8 +47,8 @@ __warn_summary() {
 }
 
 # Prefer the native manager over linuxbrew, and an AUR helper over pacman on
-# Arch. yay/paru must not run under sudo (they escalate themselves), hence
-# per-manager sudo.
+# Arch. yay and paru must not run under sudo (they escalate themselves), hence
+# the per-manager sudo.
 __detect_pkg_mgr() {
     if [[ "$OSTYPE" == darwin* ]] && command -v brew >/dev/null 2>&1; then
         echo brew; return
@@ -106,14 +106,14 @@ __pkg_commands() {
     printf '%s' "${commands:-$1}"
 }
 
-# The identity of a commands field: the first name, without the ~ marker
+# Print the identity of a commands field: the first name, without the ~ marker
 __pkg_primary() {
     local first=${1%%,*}
     printf '%s' "${first#\~}"
 }
 
-# Is this row's tool on the machine?
-#   0 present   1 absent   2 unverifiable (~ prefix — no command answers to it)
+# Report whether this row's tool is on the machine:
+#   0 present   1 absent   2 unverifiable (~ prefix: the row names no command)
 __pkg_present() {
     local commands=$1 cmd
     case "$commands" in \~*) return 2 ;; esac
@@ -132,8 +132,9 @@ __pkg_select() {
         for tag in $tags; do
             [[ "$active" == *" $tag "* ]] || { wanted=0; break; }
         done
-        # An `if`, not an `&&` list: a non-matching last row would otherwise
-        # leave the loop with a non-zero status, and set -e would abort here.
+        # Use an `if`, not an `&&` list. A non-matching last row would
+        # otherwise leave the loop with a non-zero status, and set -e would
+        # stop the script here.
         if [ "$wanted" -eq 1 ]; then printf '%s\n' "$commands"; fi
     done < <(__pkg_rows)
 }
@@ -152,8 +153,8 @@ __pkg_name() {
     __pkg_primary "${commands:-$tool}"
 }
 
-# Install tools by command name, skipping ones already present.
-# Best-effort: one missing package must not sink the rest.
+# Install tools by command name, and skip the ones already present.
+# Best-effort: one missing package must not stop the rest.
 __pkg_install() {
     local mgr=$1; shift
     local tool pkg failed=""
@@ -180,16 +181,17 @@ __pkg_install_tagged() {
     fi
 }
 
-# Run privileged: direct when already root (containers, root bootstraps)
+# Run a command with privilege: directly when the script already runs as root
+# (containers, root bootstraps)
 __pkg_sudo() {
     if [ "$(id -u)" -eq 0 ]; then __run "$@"; else __run sudo "$@"; fi
 }
 
 # Bring the package database up to date before an install. Arch needs the
-# full -Syu: a plain -S installs the versions the local database lists, which
-# every mirror has dropped once the database is stale, so each download is a
-# 404; and -Sy alone leaves a partial upgrade. dnf refreshes on its own, and
-# brew updates itself on install.
+# full -Syu. A plain -S installs the versions that the local database lists.
+# When the database is stale, every mirror has removed those versions, so
+# each download is a 404. -Sy alone leaves a partial upgrade. dnf refreshes on
+# its own, and brew updates itself on install.
 __pkg_refresh() {
     case "$1" in
         apt)      __pkg_sudo apt-get update || __warn "apt-get update failed." ;;
@@ -212,10 +214,11 @@ __pkg_raw() {
     esac
 }
 
-# Bootstrap an AUR helper on Arch. The AUR holds packages the official repos do
-# not (jdtls), and no repo packages a helper — so build yay-bin by hand once.
-# makepkg refuses to run as root, hence the uid check. Best-effort: a failure
-# here must not sink the install, it only means pacman-only packages.
+# Bootstrap an AUR helper on Arch. The AUR holds packages that the official
+# repos do not (jdtls), and no repo packages a helper, so build yay-bin
+# manually once. makepkg refuses to run as root, hence the uid check.
+# Best-effort: a failure here must not stop the install. The only effect is
+# that the run installs pacman packages only.
 __bootstrap_aur_helper() {
     command -v yay >/dev/null 2>&1 && return 0
     command -v paru >/dev/null 2>&1 && return 0

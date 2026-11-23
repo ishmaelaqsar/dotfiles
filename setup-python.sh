@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Python via uv (which manages interpreters itself — no distro pythons),
-# plus ruff (lint/format + LSP), basedpyright (type-checking LSP) and
-# debugpy (DAP debugger) as uv tools. Idempotent.
+# Python through uv, which manages interpreters itself, so no distro pythons.
+# The script also installs ruff (lint, format, and LSP), basedpyright
+# (type-checking LSP), and debugpy (DAP debugger) as uv tools. Idempotent.
 
-# The uv installer and `uv tool install` always act, so a dry run stops instead
-# of half planning.
+# The uv installer and `uv tool install` always act, so a dry run could plan
+# only a part of the work. It stops instead.
 case "${1:-}" in
     -h|--help)
         sed -n '3,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
@@ -25,7 +25,7 @@ fi
 
 if ! command -v uv >/dev/null 2>&1; then
     echo "Installing uv..."
-    # --no-modify-path stops the installer from appending to ~/.bashrc and
+    # With --no-modify-path the installer does not append to ~/.bashrc and
     # ~/.bash_profile. The dotfiles already put ~/.local/bin on PATH.
     curl -LsSf https://astral.sh/uv/install.sh | sh -s -- --no-modify-path
     export PATH="$HOME/.local/bin:$PATH"

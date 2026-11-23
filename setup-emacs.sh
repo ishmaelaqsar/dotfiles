@@ -1,13 +1,14 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Emacs, and the packages init.el selects: emacs-plus@31 on macOS, the distro
-# package on Linux. eglot, tree-sitter and use-package ship with Emacs, and
-# eglot talks to the servers the other setup-*.sh scripts install. The init is
-# dotfiles/.config/emacs/init.el, linked by install.sh. Idempotent.
+# Emacs, and the packages that init.el selects: emacs-plus@31 on macOS, the
+# distro package on Linux. eglot, tree-sitter, and use-package are part of
+# Emacs, and eglot connects to the servers that the other setup-*.sh scripts
+# install. The init is dotfiles/.config/emacs/init.el, which install.sh links.
+# Idempotent.
 
-# The Emacs package install and brew services always act, so a dry run stops
-# instead of half planning.
+# The Emacs package install and brew services always act, so a dry run could
+# plan only a part of the work. It stops instead.
 case "${1:-}" in
     -h|--help)
         sed -n '3,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
@@ -37,12 +38,13 @@ if [[ "$OSTYPE" == darwin* ]]; then
         echo "Adding the emacs-plus tap..."
         brew tap d12frosted/emacs-plus
     fi
-    # Homebrew refuses a formula from a third-party tap until the tap is
-    # trusted. Older Homebrew has no `brew trust`, and needs none.
+    # Homebrew refuses a formula from a third-party tap until you trust the
+    # tap. Older Homebrew has no `brew trust`, and needs none.
     if brew trust --help >/dev/null 2>&1; then
         brew trust d12frosted/emacs-plus >/dev/null 2>&1 || true
     fi
-    # Native compilation is the default of this formula, so no option.
+    # Native compilation is the default of this formula, so the install needs
+    # no option.
     if ! command -v emacs >/dev/null 2>&1; then
         __pkg_raw brew emacs-plus@31
     fi
@@ -68,12 +70,12 @@ if ! command -v emacs >/dev/null 2>&1; then
     exit 1
 fi
 
-# init.el names the packages in package-selected-packages, so the list lives in
+# init.el names the packages in package-selected-packages, so the list is in
 # one place. --batch makes Emacs exit when the form returns, and skips package
 # activation, hence the explicit package-initialize. --batch also skips
-# early-init.el, which sets package-quickstart-file; without it the refresh
-# writes a quickstart that a normal start never reads, and a package missing
-# from the stale one fails to load.
+# early-init.el, which sets package-quickstart-file. Without early-init.el the
+# refresh writes a quickstart that a normal start never reads, and a package
+# missing from the stale one fails to load.
 INIT="$HOME/.config/emacs/init.el"
 EARLY_INIT="$HOME/.config/emacs/early-init.el"
 if [ -f "$INIT" ]; then
@@ -87,7 +89,7 @@ fi
 
 # Keep the daemon running across logins. Linux gets it from the systemd user unit
 # in dotfiles/.config/systemd/user/emacs.service, which install.sh enables.
-# macOS has no such unit, so hand the job to brew services, which writes its
+# macOS has no such unit, so give the job to brew services, which writes its
 # own LaunchAgent. Both are idempotent, and neither restarts a running daemon.
 if [[ "$OSTYPE" == darwin* ]] && command -v brew >/dev/null 2>&1; then
     if brew services list 2>/dev/null | grep -qE "^emacs-plus@31\s+started"; then

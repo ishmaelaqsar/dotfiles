@@ -3,12 +3,12 @@ case $- in
       *) return;;
 esac
 
-# A TRAMP login from Emacs. TRAMP waits for a prompt that ends in #, $, %, >
-# or ], and the starship prompt ends in another character, so the login would
-# hang until its timeout. TRAMP logs in over ssh with a dumb TERM. The ssh test
-# matters, because bash makes an unset TERM dumb, as in a container with no
-# tty. A local M-x shell also has a dumb TERM, but comint sets INSIDE_EMACS,
-# which ssh does not pass on.
+# This block handles a TRAMP login from Emacs. TRAMP waits for a prompt that
+# ends in #, $, %, >, or ]. The starship prompt ends in another character, so
+# the login would block until its timeout. TRAMP logs in over ssh with a dumb
+# TERM. The ssh test matters, because bash makes an unset TERM dumb, as in a
+# container with no tty. A local M-x shell also has a dumb TERM, but comint
+# sets INSIDE_EMACS, which ssh does not pass on.
 if [[ $TERM == dumb && -n ${SSH_CONNECTION:-} && -z ${INSIDE_EMACS:-} ]]; then
     PS1='$ '
     return
@@ -29,12 +29,12 @@ fi
 # ============================================================
 
 # ignoreboth is ignorespace plus ignoredups. A command that starts with a space
-# stays out of the file, which matters for anything that carries a secret.
+# stays out of the file, which matters for anything that holds a secret.
 export HISTCONTROL=ignoreboth
 export HISTSIZE=10000
 export HISTFILESIZE=20000
 
-# Keep a value out of the file even when the leading space is forgotten.
+# Keep a value out of the file even when you forget the leading space.
 export HISTIGNORE='add_secret *:manage-secrets encrypt *:* --password *:* --token *'
 
 # Append instead of overwrite, so two shells do not lose each other's history.
@@ -52,8 +52,8 @@ if [[ -f ~/.helpers ]]; then
     . ~/.helpers
 fi
 
-# Local workspace. .bash_profile exports WORKSPACE, and install.sh creates the
-# directory, so this only adds the shortcut.
+# .bash_profile exports WORKSPACE for the local workspace, and install.sh
+# creates the directory, so this only adds the shortcut.
 if [[ -d "${WORKSPACE:-}" ]]; then
     alias ws='cd "$WORKSPACE"'
 fi
@@ -78,10 +78,10 @@ if command -v gpgconf >/dev/null; then
 fi
 
 # Tell a running agent which terminal to draw the PIN prompt on. The test
-# matters: this call starts the agent when none runs, and the start probes the
-# card reader, which blocks a new shell for several seconds when no card is in.
-# A cold agent does not need the call: the first gpg command starts it with
-# the exported GPG_TTY.
+# matters. This call starts the agent when none runs, and the start probes the
+# card reader. The probe blocks a new shell for several seconds when no card
+# is in. A stopped agent does not need the call: the first gpg command starts
+# it with the exported GPG_TTY.
 if [[ -S "$(gpgconf --list-dirs agent-socket 2>/dev/null)" ]]; then
     gpg-connect-agent updatestartuptty /bye >/dev/null 2>&1
 fi
@@ -91,15 +91,14 @@ fi
 # ============================================================
 
 # In the first shell 24 hours after the last check, check whether a YubiKey
-# subkey is close to its expiry. yk prints nothing when all is well, so this
-# costs output only when maintenance is due. The stamp holds the time of the
-# last check, and `find -mtime +0` is true when the stamp is more than 24 hours
-# old on both find variants.
+# subkey is close to its expiry. yk prints output only when maintenance is
+# due. The stamp holds the time of the last check. On both find variants,
+# `find -mtime +0` is true when the stamp is more than 24 hours old.
 if command -v yk >/dev/null 2>&1 && [[ -f "${YK_PUBKEY:-}" ]]; then
     __yk_stamp="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/yk-remind"
     if [[ ! -f "$__yk_stamp" || -n "$(find "$__yk_stamp" -mtime +0 2>/dev/null)" ]]; then
         mkdir -p "${__yk_stamp%/*}" && touch "$__yk_stamp"
-        # remind exits 1 when it has something to say. That must not leak out.
+        # remind exits 1 when it prints a reminder. Do not pass that status on.
         yk remind || true
     fi
     unset __yk_stamp
@@ -110,8 +109,8 @@ fi
 # ============================================================
 
 if ! shopt -oq posix; then
-    # bash-completion@2 on macOS. It returns at once under a bash older than
-    # 4.2, such as /bin/bash.
+    # The first file is bash-completion@2 on macOS. It returns at once under a
+    # bash older than 4.2, such as /bin/bash.
     if [[ -f /opt/homebrew/etc/profile.d/bash_completion.sh ]]; then
         . /opt/homebrew/etc/profile.d/bash_completion.sh
     elif [[ -f /usr/share/bash-completion/bash_completion ]]; then
@@ -121,10 +120,10 @@ if ! shopt -oq posix; then
     fi
 fi
 
-# fzf keys: C-r searches the history, C-t picks a file, M-c picks a directory
-# and enters it. The pickers walk with fd where it exists. `fzf --bash` prints
-# the key bindings. fzf before 0.48 has no such flag and fails, so the output
-# is used only when the call succeeds.
+# fzf keys: C-r searches the history, C-t picks a file, and M-c picks a
+# directory and enters it. The pickers get their lists from fd where it
+# exists. `fzf --bash` prints the key bindings. fzf before 0.48 has no such
+# flag and fails, so the shell uses the output only when the call succeeds.
 if command -v fzf >/dev/null 2>&1 && __fzf_init="$(fzf --bash 2>/dev/null)"; then
     eval "$__fzf_init"
     __fd_bin="$(command -v fd || command -v fdfind)"
@@ -136,8 +135,8 @@ if command -v fzf >/dev/null 2>&1 && __fzf_init="$(fzf --bash 2>/dev/null)"; the
 fi
 unset __fzf_init
 
-# kubectl builds its completion script on every call, which costs more than
-# the rest of this file. The cache holds the script until kubectl changes.
+# kubectl builds its completion script on every call, which takes more time
+# than the rest of this file. The cache holds the script until kubectl changes.
 __kubectl_bin="$(command -v kubectl 2>/dev/null)"
 if [[ -n "$__kubectl_bin" ]]; then
     __kubectl_comp="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/kubectl-completion.bash"
@@ -165,25 +164,26 @@ if command -v fnm >/dev/null 2>&1; then
     source <(fnm completions --shell bash)
 fi
 
-# gcloud completion, from the SDK tarball under $HOME. The SDK ships the
+# gcloud completion, from the SDK tarball under $HOME. The SDK provides the
 # completer as a file, so the file test is the direct check. A package install
-# lands its own where bash-completion already looks.
+# puts its own where bash-completion already searches.
 if [[ -f "$HOME/google-cloud-sdk/completion.bash.inc" ]]; then
     . "$HOME/google-cloud-sdk/completion.bash.inc"
 fi
 
-# direnv loads a directory's .envrc on cd. After starship, so its hook wraps
-# the prompt command that starship set.
+# direnv loads a directory's .envrc on cd. It comes after starship, so its
+# hook wraps the prompt command that starship set.
 if command -v direnv >/dev/null 2>&1; then
     eval "$(direnv hook bash)"
 fi
 
-# Inside an eat buffer in Emacs: directory tracking and prompt navigation. eat
-# sets the variable, so every other shell skips this. The script enables itself
-# only under eat's own TERM, so source it first. Then hand every program the
-# xterm name: eat's terminfo exists on this machine only, and a host you ssh to
-# would answer "unknown terminal". eat emulates xterm, so nothing is lost, and
-# COLORTERM keeps the 24-bit colour that the xterm entry does not advertise.
+# Inside an eat buffer in Emacs, this block gives directory tracking and
+# prompt navigation. eat sets the variable, so every other shell skips this.
+# The script enables itself only under eat's own TERM, so source it first.
+# Then give every program the xterm name. eat's terminfo exists on this
+# machine only, and a host you ssh to would print "unknown terminal". eat
+# emulates xterm, so the change loses nothing, and COLORTERM keeps the 24-bit
+# colour that the xterm entry does not declare.
 if [[ -n "${EAT_SHELL_INTEGRATION_DIR:-}" ]]; then
     source "$EAT_SHELL_INTEGRATION_DIR/bash"
     export TERM=xterm-256color COLORTERM=truecolor

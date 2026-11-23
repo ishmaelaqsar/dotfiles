@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Parser parity — lib/pkg.sh and lib/pkgconf.py read packages.conf with two
-# independent parsers, and only this test keeps them in step. Both sides
-# print the same manager x tool matrix; any drift in row splitting, the `~`
-# marker, or override precedence shows up as a diff.
+# Parser parity. lib/pkg.sh and lib/pkgconf.py read packages.conf with two
+# independent parsers, and only this test keeps them the same. Both sides
+# print the same manager x tool matrix. A difference in the row split, the
+# `~` marker, or the override precedence shows as a diff.
 #
-# Needs bash and python3 only, and runs from any directory:
+# The test needs bash and python3 only, and runs from any directory:
 #
 #   bash test/pkg-parity.sh
 set -uo pipefail
@@ -19,8 +19,8 @@ source "$REPO/lib/pkg.sh"
 
 MANAGERS="brew apt pacman yay paru dnf"
 
-# Every command name in the table, the ~ marker stripped, plus one name no
-# row claims: both parsers must fall back to the name itself for it.
+# Every command name in the table, without the ~ marker, plus one name that
+# no row has. Both parsers must fall back to the name itself for that name.
 TOOLS="$(__pkg_rows | cut -d'|' -f1 | tr ',' '\n' | sed 's/^~//;s/[[:space:]]//g') no-such-tool"
 
 for tool in $TOOLS; do

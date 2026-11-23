@@ -1,7 +1,8 @@
-# The clang-format style for code with no .clang-format of its own. clang-format
-# walks up from the file to the root and stops at the first .clang-format it
-# meets, so a project's file wins, and this one, linked to ~/.clang-format,
-# covers everything else under the home directory. clangd formats with it.
+# This is the clang-format style for code with no .clang-format of its own.
+# clang-format searches from the file up to the root and stops at the first
+# .clang-format it finds, so a project's file takes precedence. This file,
+# linked to ~/.clang-format, covers everything else under the home directory.
+# clangd formats with it.
 BasedOnStyle: LLVM
 IndentWidth: 4
 ColumnLimit: 100

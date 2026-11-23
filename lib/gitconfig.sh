@@ -1,28 +1,29 @@
 # shellcheck shell=bash
-# The global git keys install.sh writes. One list, so the install step,
-# `install.sh --check` and cleanup.sh cannot drift apart: each of the three
-# iterates these variables rather than repeating the keys.
+# This file holds the global git keys that install.sh writes. There is one
+# list, so the install step, `install.sh --check`, and cleanup.sh cannot
+# differ. Each of the three iterates these variables and does not repeat the
+# keys.
 #
 # Format: `key=value`, one per line. The value keeps every character after the
-# first `=`, so a value may contain `=`.
+# first `=`, so a value can contain `=`.
 #
 # shellcheck disable=SC2034
-# $HOME is read when this file is sourced. install.sh writes the global config
-# for a real home install only, so a probe run into another directory never
-# reaches these values.
+# The shell reads $HOME when it sources this file. install.sh writes the
+# global config for a real home install only, so a probe run into another
+# directory never uses these values.
 
 GIT_USER_NAME="Ishmael Aqsar"
 GIT_USER_EMAIL="ishmael-dev@aqsar.dev"
 
-# Keys that need nothing beyond git itself.
+# These keys need nothing beyond git itself.
 GIT_BASE_CONFIG="user.name=$GIT_USER_NAME
 user.email=$GIT_USER_EMAIL
 core.excludesfile=$HOME/.gitignore_global
 core.attributesfile=$HOME/.gitattributes"
 
 # git needs these keys before it uses delta to render a diff. install.sh writes
-# them only when delta is on PATH: a core.pager that is not installed breaks
-# every `git diff`.
+# them only when delta is on PATH, because a core.pager that is not installed
+# makes every `git diff` fail.
 GIT_DELTA_CONFIG="core.pager=delta
 interactive.diffFilter=delta --color-only
 delta.navigate=true

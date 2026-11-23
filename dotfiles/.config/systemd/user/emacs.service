@@ -1,11 +1,11 @@
 [Unit]
-# The Emacs daemon, so the first Super+e or git commit of a session does not
-# pay the whole init cost. Every client passes `--alternate-editor=`, which
-# starts a daemon when none runs. Without this unit that first client waits
-# for the full startup.
+# This unit starts the Emacs daemon, so the first Super+e or git commit of a
+# session does not wait for the whole init. Every client passes
+# `--alternate-editor=`, which starts a daemon when none runs. Without this
+# unit that first client waits for the full startup.
 #
-# This follows the unit Emacs ships in etc/emacs.service. A unit here shadows
-# the distro copy in /usr/lib/systemd/user/, which is the point: install.sh
+# This follows the unit that Emacs provides in etc/emacs.service. A unit here
+# shadows the distro copy in /usr/lib/systemd/user/ by design: install.sh
 # enables what this directory holds, and cleanup.sh disables it again.
 Description=Emacs text editor daemon
 Documentation=info:emacs man:emacs(1) https://gnu.org/software/emacs/
@@ -13,14 +13,14 @@ Documentation=info:emacs man:emacs(1) https://gnu.org/software/emacs/
 [Service]
 Type=notify
 # systemd tracks a foreground process, hence --fg-daemon rather than --daemon.
-# `emacs` unqualified: systemd looks up a bare name in its own fixed search
+# `emacs` is unqualified: systemd resolves a bare name in its own fixed search
 # path, not in PATH. That path holds /usr/bin, where the distro packages put
 # Emacs. A build elsewhere needs the full path here.
 ExecStart=emacs --fg-daemon
 
 # Emacs exits with status 15 after SIGTERM, which is what systemd sends to
 # stop a service. Without this line a normal stop counts as a failure, and
-# Restart=on-failure then brings the daemon straight back.
+# Restart=on-failure then starts the daemon again at once.
 SuccessExitStatus=15
 Restart=on-failure
 

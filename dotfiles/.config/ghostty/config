@@ -1,5 +1,6 @@
-# The dark twin of the Emacs theme, modus-operandi-tinted. An Emacs terminal
-# frame paints its own light background, so it stays easy to tell apart.
+# This theme is the dark counterpart of the Emacs theme,
+# modus-operandi-tinted. An Emacs terminal frame draws its own light
+# background, so the frame is distinct from the terminal.
 theme = Modus Vivendi
 font-family = "0xProto Nerd Font Mono"
 font-size = 12
@@ -15,8 +16,8 @@ cursor-style-blink = false
 
 # Option is Alt, whatever the keyboard layout. Ghostty leaves this to the
 # layout by default, and a non-US layout (British is enabled here) then sends
-# Unicode instead: M-f, M-s, M-x and M-h/j/k/l in tmux, and M-j in Emacs, all
-# stop working. Unicode input through Option goes with it.
+# Unicode instead. M-f, M-s, M-x, and M-h/j/k/l in tmux, and M-j in Emacs, all
+# stop working. The setting removes Unicode input through Option.
 macos-option-as-alt = true
 
 # `both` copies a selection to the system clipboard as well as to the primary
@@ -26,7 +27,7 @@ copy-on-select = both
 # Meta+Shift+o opens the current directory in an Emacs frame, in Dired.
 keybind = alt+shift+o=text:emacsclient -c --alternate-editor= .\r
 
-# Machine-local overrides. The repo does not track config.local. Add
-# `config-file = quick-terminal.conf` to it for the quick terminal. install.sh
-# does this on macOS.
+# config.local holds the machine-local overrides. The repo does not track it.
+# Add `config-file = quick-terminal.conf` to it for the quick terminal.
+# install.sh does this on macOS.
 config-file = ?config.local

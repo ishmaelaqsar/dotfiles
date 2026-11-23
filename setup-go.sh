@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Go toolchain, gopls (LSP) and delve (debugger).
-# ~/go/bin is already on PATH via .bash_profile. Idempotent.
+# Go toolchain, gopls (LSP), and delve (debugger).
+# ~/go/bin is already on PATH through .bash_profile. Idempotent.
 
-# go install always acts, so a dry run stops instead of half planning.
+# go install always acts, so a dry run could plan only a part of the work. It
+# stops instead.
 case "${1:-}" in
     -h|--help)
         sed -n '3,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'

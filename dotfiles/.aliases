@@ -5,12 +5,12 @@ alias ..='cd ..'
 alias ...='cd ../..'
 alias ....='cd ../../..'
 
-# Modern replacements, guarded so a fresh machine keeps the stock tools.
-# Debian installs fd as `fdfind`, hence the elif. ce and pj call __fd, so one
-# name covers both platforms. Do not alias `find` or `grep` themselves:
-# scripts that the shell sources (for example sdkman-init.sh) call them with
-# POSIX flags and bake the alias into their function bodies, and rg honours
-# .gitignore, so `grep -r` would silently skip files.
+# These are modern replacements. Each has a guard, so a new machine keeps the
+# stock tools. Debian installs fd as `fdfind`, hence the elif. ce and pj call
+# __fd, so one name covers both platforms. Do not alias `find` or `grep`
+# themselves. Scripts that the shell sources (for example sdkman-init.sh) call
+# them with POSIX flags and copy the alias into their function bodies. rg also
+# applies .gitignore, so `grep -r` would silently skip files.
 if command -v fd >/dev/null; then
     __fd() { fd "$@"; }
 elif command -v fdfind >/dev/null; then
@@ -28,14 +28,15 @@ if command -v eza >/dev/null; then
     alias llt='eza --icons --group-directories-first -lars modified'
 fi
 
-# Wayland clipboard under the macOS names, so the muscle memory carries over.
+# The Wayland clipboard gets the macOS names, so you type the same commands
+# on both systems.
 if ! command -v pbcopy >/dev/null && command -v wl-copy >/dev/null; then
     alias pbcopy='wl-copy'
     alias pbpaste='wl-paste --no-newline'
 fi
 
 # Arch upkeep (pacman-contrib). An upgrade leaves .pacnew files behind and
-# never says so, and the package cache grows without limit.
+# prints no notice, and the package cache grows without limit.
 command -v checkupdates >/dev/null && alias pacup='checkupdates'
 # pacdiff runs under sudo, where ~/bin is not on PATH, so the path is absolute.
 command -v pacdiff >/dev/null && alias pacnew="sudo DIFFPROG=$HOME/bin/ediff pacdiff"
@@ -44,8 +45,8 @@ command -v pacman >/dev/null && alias pacorphans='pacman -Qtdq'
 
 alias reload='source ~/.bashrc && echo "Bash config reloaded."'
 
-# scdaemon can hold a stale card state after a re-plug. A fresh agent reads the
-# card anew.
+# scdaemon can hold a stale card state after a re-plug. A new agent reads the
+# card again.
 alias fixgpg="gpgconf --kill gpg-agent && gpg-connect-agent /bye && gpg --card-status"
 
 alias myip='curl ifconfig.me'
@@ -89,8 +90,8 @@ pj() {
 #
 # `new-session -A` attaches to the named session, or creates it when it is not
 # there, so one verb covers both. That form refuses to run inside tmux, where
-# attaching a client to its own server nests it, so __tmux_goto switches the
-# current client instead.
+# a client that attaches to its own server becomes nested. So __tmux_goto
+# switches the current client instead.
 __tmux_goto() {
     local name="$1"
     if [[ -n "$TMUX" ]]; then

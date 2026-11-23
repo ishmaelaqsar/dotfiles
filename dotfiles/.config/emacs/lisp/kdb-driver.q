@@ -4,8 +4,8 @@
 / table renders in full. The last remote result stays in .kdb.last for local
 / work. kdb.el passes the target and the grid settings as environment
 / variables. A file written for kdb.el goes to .kdb.gridDir, with a marker
-/ line on stdout that kdb.el watches for. Note: a line holding only "/" opens
-/ a block comment in q. Keep text after every comment marker in this file.
+/ line on stdout that kdb.el detects. A line that holds only "/" opens a
+/ block comment in q. Keep text after every comment marker in this file.
 
 system "c 2000 2000";
 
@@ -16,9 +16,9 @@ system "c 2000 2000";
 .kdb.gridN:0;
 
 / Open the handle, and load the schema for completion. The old handle closes
-/ first, so a reconnect does not leave a connection open on the server; after
-/ a failed open, .kdb.h is undefined, which .kdb.handleErr knows. hopen waits
-/ 5 seconds for a host that does not answer.
+/ first, so a reconnect does not leave a connection open on the server. After
+/ a failed open, .kdb.h is undefined, which .kdb.handleErr detects. hopen
+/ waits 5 seconds for a host that does not answer.
 .kdb.connect:{[]
   if[`h in key `.kdb; @[hclose;.kdb.h;::]; delete h from `.kdb];
   .kdb.h:hopen (`$":",":" sv .kdb.target[`host`port`user],enlist "";5000);
@@ -30,7 +30,7 @@ system "c 2000 2000";
 / this line, as at "kdb: connected".
 .kdb.reconnect:{[] @[.kdb.connect;::;{-2 "kdb: connect failed: ",x;}]};
 
-/ Split TEXT into statements, the same rule as run.sh: a blank line or a
+/ Split TEXT into statements, by the same rule as run.sh. A blank line or a
 / /-comment line separates statements, and consecutive lines join.
 .kdb.split:{[text]
   lines:"\n" vs text;
@@ -38,13 +38,13 @@ system "c 2000 2000";
   idx:where not sep;
   $[count idx;{" " sv x} each lines (0,where 1<@[deltas idx;0;:;1]) cut idx;()]};
 
-/ Unkey T and turn every column csv 0: cannot write, a general list other
-/ than strings, into its q text.
+/ Unkey T and turn every column that csv 0: cannot write, a general list
+/ other than strings, into its q text.
 .kdb.csvable:{[t]
   flip {$[type[x] within 1 19h;x;(0h=type x) and all 10h=type each x;x;.Q.s1 each x]} each flip 0!t};
 
-/ Write T as CSV, up to .kdb.gridRows rows, and print the line kdb.el
-/ watches for. kdb.el reads the file, deletes it, and removes the line.
+/ Write T as CSV, up to .kdb.gridRows rows, and print the line that kdb.el
+/ detects. kdb.el reads the file, deletes it, and removes the line.
 .kdb.grid:{[t]
   .kdb.gridN+:1;
   path:.kdb.gridDir,"/kdb-grid-",string[.z.i],"-",string[.kdb.gridN],".csv";
@@ -59,7 +59,7 @@ system "c 2000 2000";
 
 / Evaluate one statement remotely. On a handle error, open the handle again
 / and run the statement once more. Print the result, or the error, keep a
-/ successful result in .kdb.last, and hand a table to the grid.
+/ successful result in .kdb.last, and pass a table to the grid.
 .kdb.exec:{[stmt]
   res:.kdb.try stmt;
   if[not first res; if[.kdb.handleErr last res;
@@ -70,11 +70,11 @@ system "c 2000 2000";
     [.kdb.last:last res;show .kdb.last;if[.kdb.gridOn and .Q.qt .kdb.last;@[.kdb.grid;.kdb.last;{-2 "grid: ",x}]]];
     -2 "ERR: ",last res];};
 
-/ Protected, so a fault in this file prints instead of suspending the local
-/ q in its debugger, where every later send would land.
+/ The call is protected, so a fault in this file prints. It does not suspend
+/ the local q in its debugger, where every later send would go.
 .kdb.run:{[text] @[{.kdb.exec each .kdb.split x;};text;{-2 "kdb: ",x}];};
 
-/ Fetch the table and column names over the handle, write them one table
+/ Fetch the table and column names over the handle. Write them one table
 / per line, "table col col ...", and print the marker line.
 .kdb.schema:{
   d:.kdb.h "(tables[])!cols each tables[]";

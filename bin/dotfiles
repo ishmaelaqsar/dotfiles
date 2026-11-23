@@ -2,13 +2,13 @@
 """
 dotfiles — one entry point for the jobs that need more than one command.
 
-The script wraps nothing that already works on its own. install.sh, cleanup.sh
+The script wraps nothing that already works on its own. install.sh, cleanup.sh,
 and the setup-*.sh scripts each keep their own interface. This script holds only
 the jobs that need several steps in the right order.
 
 A shell function in .helpers calls `dotfiles path` when it gets no argument, and
 changes directory. A script cannot change the directory of its caller, so that
-one case has to live in the shell.
+one case has to be in the shell.
 """
 
 import argparse
@@ -67,7 +67,7 @@ def git(*args, check=True, capture=True):
 def run_script(name, *args):
     """Run one of the repository's own scripts. Return its exit code."""
     # The child writes straight to the terminal. Flush first, or this script's
-    # own buffered output lands after it.
+    # own buffered output appears after it.
     sys.stdout.flush()
     return subprocess.run([str(REPO / name), *args]).returncode
 
@@ -118,13 +118,13 @@ def cmd_status(_args):
             state.append(f"{ahead} ahead")
         print(f"Upstream:   {', '.join(state) if state else 'current'}")
 
-    # doctor holds the detail. status only says whether it would pass, so that
-    # one glance covers the repository and the machine together.
+    # doctor holds the detail. status reports only whether it would pass, so
+    # that one report covers the repository and the machine together.
     healthy = run_script_quiet("install.sh", "--check") == 0
     print(f"Machine:    {'every check passes' if healthy else 'a check failed'}")
 
-    # A dotfile edit takes effect at once, through the symlink, so one is often
-    # left uncommitted. Report it, but do not call it a failure.
+    # A dotfile edit takes effect at once, through the symlink, so an edit
+    # often stays uncommitted. Report it, but do not call it a failure.
     changes = git("status", "--short")
     print()
     if changes:
@@ -160,9 +160,9 @@ def home_owned_by_other():
 def cmd_sync(args):
     """Link the files. lib/sync-dotfiles does the work.
 
-    The flags mirror the engine's own. They are declared, not forwarded as a
-    remainder, because argparse gives a remainder that starts with a flag to the
-    parent parser instead.
+    The flags match the engine's own. This command declares them. It does not
+    forward them as a remainder, because argparse gives a remainder that starts
+    with a flag to the parent parser instead.
     """
     engine_args = []
     if args.dry_run:
@@ -196,7 +196,7 @@ def cmd_update(_args):
 
     before = git("rev-parse", "HEAD")
 
-    # --ff-only, so a diverged branch stops here instead of building a merge.
+    # With --ff-only, a diverged branch stops here and git builds no merge.
     print("Pulling...")
     sys.stdout.flush()
     if subprocess.run(["git", "-C", str(REPO), "pull", "--ff-only"]).returncode != 0:
@@ -259,7 +259,7 @@ def cmd_edit(args):
         choice = matches[0]
     elif not sys.stdin.isatty() or shutil.which("fzf") is None:
         # fzf needs a terminal. Without one, print the matches and stop, so an
-        # agent or a script gets a list instead of a hang.
+        # agent or a script gets a list and does not block.
         reason = "fzf is not installed" if sys.stdin.isatty() else "there is no terminal"
         print(f"{len(matches)} files match, and {reason}:", file=sys.stderr)
         for f in matches:
@@ -268,7 +268,7 @@ def cmd_edit(args):
     else:
         sys.stdout.flush()
         # bat highlights the file in the preview. Debian names it batcat, and
-        # a box with neither falls back to cat.
+        # a machine with neither falls back to cat.
         pager = shutil.which("bat") or shutil.which("batcat")
         if pager:
             preview = f"{pager} --color=always --style=numbers"
@@ -297,7 +297,7 @@ def cmd_edit(args):
     editor = os.environ.get("VISUAL") or os.environ.get("EDITOR") or "vi"
     print(f"→ {editor} {target}")
     sys.stdout.flush()
-    # shlex, not split: EDITOR may carry a quoted empty argument, as
+    # shlex, not split: EDITOR might hold a quoted empty argument, as
     # `emacsclient -t -a ''` does, and split() would drop it.
     code = subprocess.run([*shlex.split(editor), str(target)]).returncode
 
@@ -317,7 +317,7 @@ def cmd_edit(args):
 def main():
     parser = argparse.ArgumentParser(
         prog="dotfiles",
-        description="Update, check and edit this dotfiles repository.",
+        description="Update, check, and edit this dotfiles repository.",
         epilog=EXAMPLES,
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )

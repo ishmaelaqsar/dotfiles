@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Secret gate test: runs the hooks in hooks/ against a scratch repository and
-# a local bare remote. Needs bash, git, and python3, and runs from any
+# Secret hooks test. It runs the hooks in hooks/ against a scratch repository
+# and a local bare remote. It needs bash, git, and python3, and runs from any
 # directory:
 #
 #   bash test/hooks.sh
@@ -12,7 +12,7 @@ pass() { echo "PASS: $*"; }
 flunk(){ echo "FAIL: $*"; FAIL=1; }
 
 # The machine's git config must not change the result: a signing key, a global
-# hooksPath, or useConfigOnly would each break a scratch commit.
+# hooksPath, or useConfigOnly would each make a scratch commit fail.
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
@@ -20,8 +20,8 @@ export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
 WORK="$(mktemp -d)"
 trap 'rm -rf "$WORK"' EXIT
 
-# The token and the value are built at run time, so this file holds no
-# literal that the pre-commit scan of this repository would catch.
+# The test builds the token and the value at run time. This file therefore
+# holds no literal that the pre-commit scan of this repository would match.
 TOKEN="ghp_$(printf 'a%.0s' {1..36})"
 VALUE="$(printf 'a%.0s' {1..24})"
 

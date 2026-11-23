@@ -2,10 +2,10 @@
 
 The table maps one tool to the package name each manager uses. lib/pkg.sh
 drives install.sh with it. This module gives the scripts in bin/ the same
-mapping, so a message that names a package stays right on every distro.
+mapping, so a message that names a package is correct on every distro.
 
-Keep the two parsers in step. The precedence here matches __pkg_name, and the
-detection order matches __detect_pkg_mgr.
+Keep the two parsers consistent. The precedence here matches __pkg_name, and
+the detection order matches __detect_pkg_mgr.
 """
 
 import shutil
@@ -14,7 +14,7 @@ from pathlib import Path
 
 MANIFEST = Path(__file__).resolve().parent / "packages.conf"
 
-# Managers that escalate on their own. The rest need sudo.
+# These managers escalate on their own. The rest need sudo.
 _NO_SUDO = ("brew", "yay", "paru")
 
 _INSTALL_VERB = {
@@ -61,7 +61,8 @@ def _rows():
 def _row_of(tool):
     """Return the row a tool belongs to, or None."""
     for commands, tags, overrides in _rows():
-        # A `~` marks a row no command answers to. It is not part of the name.
+        # A `~` marks a row that `command -v` cannot test. It is not part of
+        # the name.
         if any(name.lstrip("~") == tool for name in commands.split(",")):
             return commands, tags, overrides
     return None

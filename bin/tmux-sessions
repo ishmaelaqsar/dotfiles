@@ -4,9 +4,9 @@
 #
 # Enter on a session switches this client to it. Enter on a query that
 # matches nothing creates a detached session by that name and switches to it.
-# C-x kills the highlighted session and reloads the list; when that was the
-# session this client is on, detach-on-destroy no-detached moves the client
-# to a detached session and the popup goes with it.
+# C-x kills the highlighted session and reloads the list. When this client is
+# on that session, detach-on-destroy no-detached moves the client to a
+# detached session and the popup goes with it.
 #
 # Session names pass through `-t "=$name"`, so they match exactly and never as
 # a prefix or glob. __tmux_goto in .aliases follows the same rule. fzf expands
@@ -36,7 +36,7 @@ if [ -z "${TMUX:-}" ]; then
     exit 1
 fi
 
-# Exported so the reload() child shell sees it too. The separator is a tab.
+# The export gives it to the reload() child shell too. The separator is a tab.
 export TS_FMT='#{session_name}	#{session_windows}w#{?session_attached, (attached),}'
 
 out=$(tmux list-sessions -F "$TS_FMT" | fzf \

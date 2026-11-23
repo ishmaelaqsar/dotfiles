@@ -2,17 +2,24 @@
 
 ;;; Commentary:
 
-;; Emacs 30 and 31 ship eglot, tree-sitter and use-package. This file configures
-;; those, and adds the packages that are not in core: Sly and paredit for Lisp,
-;; Magit, markdown-mode, the Vertico + Orderless + Consult search stack, which
-;; runs the installed rg and fd from the minibuffer, with Marginalia, Embark,
-;; Avy, Corfu + Cape for completion at point, eat for a bash inside a frame, and
-;; elfeed with elfeed-org for the feeds in elfeed.org. Gnus, EWW and the rest of
-;; the mail and web stack are built in.
-;; setup-emacs.sh installs them from `package-selected-packages'.
+;; Emacs 30 and 31 include eglot, tree-sitter, and use-package. This file
+;; configures those, and adds the packages that are not in core:
+;;
+;; - Sly and paredit, for Lisp
+;; - Magit
+;; - markdown-mode
+;; - The Vertico + Orderless + Consult search stack, which runs the installed
+;;   rg and fd from the minibuffer, with Marginalia, Embark, and Avy
+;; - Corfu + Cape, for completion at point
+;; - eat, for a bash inside a frame
+;; - elfeed with elfeed-org, for the feeds in elfeed.org
+;;
+;; Gnus, EWW, and the rest of the mail and web stack are built in.
+;; setup-emacs.sh installs the added packages from `package-selected-packages'.
 ;;
 ;; eglot finds the language servers on PATH. The setup-*.sh scripts put them
-;; there: clangd, basedpyright, gopls, jdtls. Nothing here names a server path.
+;; there: clangd, basedpyright, gopls, and jdtls. Nothing here names a server
+;; path.
 ;;
 ;; Generated files go under ~/.local/state/emacs/, so ~/.config/emacs/ holds
 ;; the tracked init, the package directory, and the tree-sitter grammars.
@@ -48,7 +55,8 @@
         transient-levels-file (expand-file-name "transient/levels.el" my/state-dir)
         transient-values-file (expand-file-name "transient/values.el" my/state-dir)
         tramp-persistency-file-name (expand-file-name "tramp" my/state-dir)
-        ;; Cookies, the cache, and the history of every URL Emacs fetches.
+        ;; This holds cookies, the cache, and the history of every URL that
+        ;; Emacs fetches.
         url-configuration-directory (expand-file-name "url/" my/state-dir))
 
 ;; A file opened as another user, through /sudo:: or a sudo hop, keeps no
@@ -71,43 +79,46 @@
 
 ;;;; Packages
 
-;; After the load, because package.el costs time at startup, and nothing here
-;; needs it until you install.
+;; This runs after package.el loads. The load takes time at startup, and
+;; nothing here needs it until you install.
 (with-eval-after-load 'package
   (add-to-list 'package-archives '("melpa" . "https://melpa.org/packages/") t))
-;; Through Custom, not setopt: custom.el holds its saved value in the `user'
-;; theme, and every `enable-theme' call (use-package and Modus both make one)
-;; re-applies that theme. A Custom set replaces the theme value; setopt does
-;; not, so its value would not survive the first `enable-theme'.
+;; This goes through Custom, not setopt. custom.el holds the saved value in
+;; the `user' theme, and every `enable-theme' call re-applies that theme.
+;; use-package and Modus both make such a call. A Custom set replaces the
+;; theme value. setopt does not, so the first `enable-theme' would overwrite
+;; its value.
 (customize-set-variable
  'package-selected-packages
  '(avy cape consult corfu dape diff-hl eat elfeed elfeed-org embark
    embark-consult exec-path-from-shell magit marginalia markdown-mode orderless
    paredit q-mode sly vertico))
 
-;; use-package is built in. Nothing here uses :ensure: the setup script
-;; installs, and a missing package logs a warning instead of stopping the load.
-;; M-x use-package-report measures load times when a package feels slow.
+;; use-package is built in. Nothing here uses :ensure. The setup script
+;; installs the packages, and a missing package logs a warning and does not
+;; stop the load.
+;; M-x use-package-report measures load times when a package seems slow.
 (require 'use-package)
 
 ;; A daemon under launchd starts from launchd's environment, not the login
-;; shell's, so eglot finds no language server and consult no rg or fd. This
-;; copies PATH across, and KDB_QUERY_DIR, which kdb.el reads. The eat shell is
-;; not a login shell, so it reads only what the daemon passes on: the rest of
-;; the list is what .bash_profile exports for the .aliases and .helpers
-;; functions. A terminal frame inherits the shell already, hence the guard.
+;; shell's. So eglot finds no language server, and consult finds no rg or fd.
+;; This copies PATH across, and KDB_QUERY_DIR, which kdb.el reads. The eat
+;; shell is not a login shell, so it reads only what the daemon passes on. The
+;; rest of the list is what .bash_profile exports for the .aliases and
+;; .helpers functions. A terminal frame inherits the shell already, hence the
+;; guard.
 (use-package exec-path-from-shell
   :if (or (daemonp) (memq window-system '(ns mac)))
   :custom
   (exec-path-from-shell-variables
    '("PATH" "MANPATH" "KDB_QUERY_DIR" "WORKSPACE" "ORG_DIR" "IDENTITY" "YK_PUBKEY"
      "EDITOR" "VISUAL" "GIT_EDITOR"))
-  ;; A login shell, not an interactive one: .bash_profile sets the variables,
-  ;; and .bashrc would add two seconds to the start.
+  ;; The shell is a login shell, not an interactive one: .bash_profile sets
+  ;; the variables, and .bashrc would add two seconds to the start.
   (exec-path-from-shell-arguments '("-l"))
   :config
   (exec-path-from-shell-initialize)
-  ;; SSH_AUTH_SOCK cannot come from the login shell above: .bashrc exports it,
+  ;; SSH_AUTH_SOCK cannot come from that login shell: .bashrc exports it,
   ;; and .bashrc returns at once when the shell is not interactive. gpg-agent
   ;; names the socket itself. Without this, git over ssh reaches the launchd
   ;; agent, which holds no card key.
@@ -130,13 +141,13 @@
         scroll-conservatively 101
         ;; A language server answers in one chunk, not sixteen.
         read-process-output-max (* 1024 1024)
-        ;; The async compiler logs its warnings instead of raising a window.
+        ;; The async compiler logs its warnings, and does not raise a window.
         native-comp-async-report-warnings-errors 'silent
         ;; A kill saves the clipboard to the ring first, so a copy from another
-        ;; program survives it. A kill that repeats the last entry adds none.
+        ;; program is not lost. A kill that repeats the last entry adds none.
         save-interprogram-paste-before-kill t
         kill-do-not-save-duplicates t
-        ;; File notifications, not a poll every five seconds.
+        ;; Auto-revert uses file notifications, not a poll every five seconds.
         auto-revert-avoid-polling t
         ;; find-file does not ping a word that looks like a host name.
         ffap-machine-p-known 'reject
@@ -146,61 +157,62 @@
         enable-recursive-minibuffers t
         ;; TAB completes at point once the line is indented.
         tab-always-indent 'complete
-        ;; The gutter does not jump at line 100.
+        ;; The gutter keeps its width at line 100.
         display-line-numbers-width 3
         show-paren-delay 0
         ;; The opening paren of an off-screen pair shows in an overlay.
         show-paren-context-when-offscreen 'overlay
-        ;; Marks in the fringe at the top and the bottom of the buffer.
+        ;; The fringe marks the top and the bottom of the buffer.
         indicate-buffer-boundaries 'left
-        ;; Horizontal scroll from a trackpad tilt, in a graphical frame.
+        ;; A trackpad tilt scrolls horizontally, in a graphical frame.
         mouse-wheel-tilt-scroll t
         mouse-wheel-flip-direction t
-        ;; The project name in the mode line.
+        ;; The mode line shows the project name.
         project-mode-line t
         ;; C-x p k prints the buffers it is about to kill before it asks.
         project-kill-buffers-display-buffer-list t
         recentf-max-saved-items 200
-        ;; With the *eldoc* buffer shown (C-h .), the echo area stays quiet.
+        ;; With the *eldoc* buffer shown (C-h .), eldoc skips the echo area.
         eldoc-echo-area-prefer-doc-buffer t
         ;; Compile output follows until the first error.
         compilation-scroll-output 'first-error
-        ;; init.el and its neighbours are symlinks into the dotfiles repository,
-        ;; and git tracks the target, so vc asks on every visit.
+        ;; init.el and the files beside it are symlinks into the dotfiles
+        ;; repository, and git tracks the target, so vc asks on every visit.
         vc-follow-symlinks t
         ;; Git is the only backend in use, and vc probes each one on a visit.
         vc-handled-backends '(Git)
-        ;; A delete is recoverable: macOS takes the file to ~/.Trash, Linux to
-        ;; the freedesktop trash.
+        ;; A delete is recoverable: macOS moves the file to ~/.Trash, and Linux
+        ;; moves it to the freedesktop trash.
         delete-by-moving-to-trash t
         ;; The trash is local, so the move would first copy a remote file here.
         remote-file-name-inhibit-delete-by-moving-to-trash t
         ;; The help window takes focus, so q closes it without a C-x o first.
         help-window-select t
-        ;; The search rings survive a restart. The kill ring does not: it
-        ;; holds what the clipboard held, passwords too, and the file is
-        ;; cleartext.
+        ;; savehist keeps the search rings across a restart. It does not keep
+        ;; the kill ring: the ring holds what the clipboard held, passwords
+        ;; too, and the file is cleartext.
         history-length 300
         savehist-additional-variables '(search-ring regexp-search-ring)
         ;; Dired and the buffer list revert too, not files alone.
         global-auto-revert-non-file-buffers t
-        ;; C-u C-SPC, then C-SPC again, walks back through the mark ring.
+        ;; C-u C-SPC, then C-SPC again, goes back through the mark ring.
         set-mark-command-repeat-pop t)
 
-;; Left-to-right text in every buffer: redisplay skips the bidirectional
-;; analysis, which matters on long lines such as logs and JSON.
+;; Text is left-to-right in every buffer, so redisplay skips the bidirectional
+;; analysis. That matters on long lines such as logs and JSON.
 (setq-default bidi-paragraph-direction 'left-to-right)
 (setq bidi-inhibit-bpa t)
 
 ;; A file of very long lines, such as a log or minified JSON, opens with the
-;; costly minor modes off.
+;; slow minor modes off.
 (global-so-long-mode 1)
 
 (savehist-mode 1)
-;; The list is cleaned once, when Emacs is first idle, not when the mode starts.
-;; During startup early-init.el has taken the file-name handlers away, so no
-;; path is remote and every /ssh: entry would drop out. With the handlers, a
-;; remote entry loads TRAMP, which is a cost for later, not for the start.
+;; recentf cleans the list once, when Emacs is first idle, not when the mode
+;; starts. early-init.el removes the file-name handlers for the whole of
+;; startup. So during startup no path is remote, and a cleanup would remove
+;; every /ssh: entry. With the handlers, a remote entry loads TRAMP. That load
+;; takes time, so it runs later, not at the start.
 (declare-function recentf-cleanup "recentf")
 (setopt recentf-auto-cleanup 'never)
 (recentf-mode 1)
@@ -213,15 +225,16 @@
 (minibuffer-depth-indicate-mode 1)
 ;; C-x o o o cycles windows, and C-x { { { resizes: the built-in repeat maps.
 (repeat-mode 1)
-;; C-c <left> restores the window layout a Magit or compile window replaced.
+;; C-c <left> restores the window layout that a Magit or compile window
+;; replaces.
 (winner-mode 1)
 (global-hl-line-mode 1)
-;; Both are inert on a tty.
+;; Both have no effect on a tty.
 (pixel-scroll-precision-mode 1)
 (context-menu-mode 1)
 (blink-cursor-mode -1)
 ;; C-<arrows> move between windows, so C-<left> and C-<right> move windows, not
-;; words; M-b and M-f move by word. tmux binds no C-<arrow>, so the keys reach
+;; words. M-b and M-f move by word. tmux binds no C-<arrow>, so the keys reach
 ;; Emacs.
 (windmove-default-keybindings 'control)
 (add-hook 'prog-mode-hook #'display-line-numbers-mode)
@@ -231,7 +244,8 @@
   "Highlight trailing whitespace in this buffer."
   (setq show-trailing-whitespace t))
 (add-hook 'prog-mode-hook #'my/show-trailing-whitespace)
-;; M-f, M-b and M-d stop inside camelCase, which Java and Go names are full of.
+;; M-f, M-b, and M-d stop inside camelCase, which is common in Java and Go
+;; names.
 (add-hook 'prog-mode-hook #'subword-mode)
 ;; A URL in a comment becomes a button, and RET on it opens EWW.
 (add-hook 'prog-mode-hook #'goto-address-prog-mode)
@@ -240,17 +254,17 @@
 (add-hook 'emacs-lisp-mode-hook #'flymake-mode)
 ;; C-c D copies the line, or the region, below itself.
 (keymap-global-set "C-c D" #'duplicate-dwim)
-;; Go, Bazel and cargo colour their output.
+;; Go, Bazel, and cargo colour their output.
 (add-hook 'compilation-filter-hook #'ansi-color-compilation-filter)
 
 ;; A terminal frame draws a menu-bar line otherwise, so this is not GUI-only.
 (menu-bar-mode -1)
 
-;; Modus ships with Emacs, and every face pair clears WCAG AAA contrast. The
-;; tinted variant warms the light background, which holds the contrast and
-;; drops the glare. modus-vivendi is its dark twin, and M-x modus-themes-toggle
-;; switches between the two.
-;; Prose runs proportional, so org tables and source blocks lose their
+;; Emacs includes Modus, and every face pair meets WCAG AAA contrast. The
+;; tinted variant gives the light background a warm tint, which keeps the
+;; contrast and reduces the glare. modus-vivendi is the dark counterpart, and
+;; M-x modus-themes-toggle switches between the two.
+;; Prose uses a proportional face, so org tables and source blocks lose their
 ;; alignment unless those faces keep a fixed pitch. Modus reads the option when
 ;; the theme loads, hence the order here.
 (setopt modus-themes-to-toggle '(modus-operandi-tinted modus-vivendi)
@@ -263,16 +277,16 @@
 (defun my/apply-frame-settings (&optional frame)
   "Apply what depends on the frame: bars, font, and the theme's faces.
 A daemon loads the init with no frame, so `display-graphic-p' is false
-there and the theme's faces are computed for a dumb terminal. Every frame
-`emacsclient' creates later needs this run for it."
+there and Emacs computes the theme's faces for a dumb terminal. Every
+frame that `emacsclient' creates later needs this run for it."
   (with-selected-frame (or frame (selected-frame))
     (when (display-graphic-p)
       (tool-bar-mode -1)
       (scroll-bar-mode -1)
-      ;; The family the terminal uses, and install.sh installs. `fixed-pitch'
-      ;; needs it too: org tables and source blocks inherit that face, and its
-      ;; own default asks for the generic "Monospace", which macOS answers with
-      ;; Courier. Leave the height off, so it tracks `default'.
+      ;; This is the family that the terminal uses and install.sh installs.
+      ;; `fixed-pitch' needs it too. Org tables and source blocks inherit that
+      ;; face, and its own default names the generic "Monospace", which macOS
+      ;; resolves to Courier. Leave the height off, so it tracks `default'.
       (when (member "0xProto Nerd Font Mono" (font-family-list))
         (set-face-attribute 'default nil :family "0xProto Nerd Font Mono" :height 130)
         (set-face-attribute 'fixed-pitch nil :family "0xProto Nerd Font Mono")))
@@ -283,11 +297,11 @@ there and the theme's faces are computed for a dumb terminal. Every frame
     (add-hook 'server-after-make-frame-hook #'my/apply-frame-settings)
   (my/apply-frame-settings))
 
-;; Prose reads better in a proportional face. `variable-pitch' asks for the
-;; generic family "Sans Serif", and each platform resolves that itself: macOS
-;; answers Helvetica, Linux the fontconfig sans alias. So no font name belongs
-;; here, and the two machines need no branch. A code buffer keeps the `default'
-;; face, and stays 0xProto.
+;; Prose reads better in a proportional face. `variable-pitch' names the
+;; generic family "Sans Serif", and each platform resolves that itself. macOS
+;; gives Helvetica, and Linux gives the fontconfig sans alias. So no font name
+;; belongs here, and the two machines need no branch. A code buffer keeps the
+;; `default' face, and stays 0xProto.
 (defconst my/data-text-modes '(yaml-ts-mode toml-ts-mode)
   "Modes that derive from `text-mode' but hold data, not prose.")
 
@@ -312,24 +326,24 @@ there and the theme's faces are computed for a dumb terminal. Every frame
 
 ;;;; Terminal frames
 
-;; emacsclient -t and emacs -nw. Ghostty and tmux both speak xterm, so the
-;; xterm terminal init applies.
+;; A terminal frame comes from emacsclient -t or emacs -nw. Ghostty and tmux
+;; both use the xterm control sequences, so the xterm terminal init applies.
 (xterm-mouse-mode 1)
 ;; term/xterm.el loads when the first terminal frame opens, and reads these
 ;; right after. setSelection makes a kill reach the system clipboard through
 ;; OSC 52, which tmux (set-clipboard on) and ssh both forward. modifyOtherKeys
-;; is what asks for C-; and C-M-x. The default `check' asks the terminal, and a
-;; terminal inside tmux does not answer, hence the explicit list. Asking is only
-;; half of it: tmux drops the modifier unless `extended-keys' is on, which
-;; tmux.conf sets.
+;; requests C-; and C-M-x. The default `check' queries the terminal, and a
+;; terminal inside tmux does not reply, hence the explicit list. The request
+;; alone is not enough: tmux drops the modifier unless `extended-keys' is on,
+;; which tmux.conf sets.
 (with-eval-after-load 'xterm
   (setopt xterm-set-window-title t
           xterm-extra-capabilities '(modifyOtherKeys setSelection)))
 
 ;;;; Dired
 
-;; A copy or rename in one Dired window targets the other; a directory opens
-;; in the same buffer; a revisit shows the current listing.
+;; A copy or rename in one Dired window targets the other. A directory opens
+;; in the same buffer. A revisit shows the current listing.
 (use-package dired
   :custom
   (dired-dwim-target t)
@@ -339,13 +353,13 @@ there and the theme's faces are computed for a dumb terminal. Every frame
 ;;;; Remote files: TRAMP
 
 ;; C-x C-f /ssh:<host>:<path> opens a file on another machine. The host's login
-;; PATH comes first: TRAMP's own list has no ~/.local/bin, ~/go/bin or
+;; PATH comes first. TRAMP's own list has no ~/.local/bin, ~/go/bin, or
 ;; ~/.cargo/bin, where .bash_profile puts ruff, gopls, and the other tools that
 ;; eglot and the formatters run.
 ;; A process on the host, such as a language server or a git call from Magit,
-;; gets its own ssh on TRAMP's shared connection, and no remote shell starts it.
-;; Such a process cannot answer a PIN or a touch prompt; the shared connection
-;; has already authenticated. A multi-hop or sudo path uses the shell.
+;; gets its own ssh on TRAMP's shared connection. No remote shell starts it.
+;; Such a process cannot answer a PIN or a touch prompt. The shared connection
+;; is already authenticated. A multi-hop or sudo path uses the shell.
 (defvar tramp-remote-path)
 (with-eval-after-load 'tramp
   (add-to-list 'tramp-remote-path 'tramp-own-remote-path)
@@ -356,8 +370,9 @@ there and the theme's faces are computed for a dumb terminal. Every frame
 
 ;;;; isearch
 
-;; A match count in the prompt, and a search that survives C-a, C-e and a
-;; scroll. C-r during a forward search goes to the previous match at once.
+;; The prompt shows a match count, and a search continues through C-a, C-e,
+;; and a scroll. C-r during a forward search goes to the previous match at
+;; once.
 (use-package isearch
   :bind (:map isearch-mode-map
               ("C-." . isearch-forward-thing-at-point))
@@ -418,8 +433,8 @@ there and the theme's faces are computed for a dumb terminal. Every frame
          ("M-s r"   . consult-ripgrep)
          ("M-s f"   . consult-fd)
          ("C-x C-r" . consult-recent-file)
-         ;; From isearch: M-e edits the search through its history, and M-s l
-         ;; carries the search string into consult-line.
+         ;; In isearch, M-e edits the search through its history, and M-s l
+         ;; passes the search string to consult-line.
          :map isearch-mode-map
          ("M-e"   . consult-isearch-history)
          ("M-s l" . consult-line)
@@ -429,7 +444,7 @@ there and the theme's faces are computed for a dumb terminal. Every frame
   (consult-narrow-key "<")
   ;; C-x b lists the buffers of the current project, then the buffers of no
   ;; project: the scratch buffer, Gnus, a shell in the home directory. Another
-  ;; project's buffers wait behind the narrow key `a', so the way to them is
+  ;; project's buffers need the narrow key `a', so the way to them is
   ;; C-x p p. C-x p k closes a project once the work in it is done.
   (consult-buffer-sources
    '(my/consult-source-project-buffer
@@ -444,7 +459,7 @@ there and the theme's faces are computed for a dumb terminal. Every frame
      consult-source-project-recent-file-hidden
      consult-source-project-root-hidden))
   :config
-  ;; Two of these sources copy a stock plist, so consult must be loaded first.
+  ;; Two of these sources copy a stock plist, so consult must load first.
   ;; `plist-get' reads the first value of a key, so a prepended key overrides.
   (defun my/buffer-projectless-p (buffer)
     "Return non-nil when BUFFER belongs to no project.
@@ -453,8 +468,8 @@ a connection to answer."
     (let ((dir (buffer-local-value 'default-directory buffer)))
       (or (file-remote-p dir) (not (project-current nil dir)))))
 
-  ;; `:enabled' drops this source outside a project, which hands `:default',
-  ;; the buffer RET takes on empty input, to the source under it.
+  ;; `:enabled' drops this source outside a project, which gives `:default',
+  ;; the buffer RET takes on empty input, to the source after it.
   (defvar my/consult-source-project-buffer
     `( :default t
        :enabled ,(lambda () (and consult-project-function (consult--project-root)))
@@ -482,8 +497,8 @@ a connection to answer."
     `( :hidden t :name "Any Buffer" :narrow ?a ,@consult-source-buffer)
     "Every buffer, whichever project it belongs to."))
 
-;; Annotations beside every candidate: a docstring for a command, the size
-;; and date of a file.
+;; Marginalia puts an annotation beside every candidate: a docstring for a
+;; command, the size and date of a file.
 (use-package marginalia
   :init (marginalia-mode 1))
 
@@ -493,8 +508,9 @@ a connection to answer."
   :bind (("C-."   . embark-act)
          ("C-;"   . embark-dwim)
          ("C-h B" . embark-bindings))
-  ;; A core option, so it is set at startup, not when embark loads. The
-  ;; command is autoloaded, and the first C-h after a prefix loads embark.
+  ;; This is a core option, so :init sets it at startup, not when embark
+  ;; loads. The command is autoloaded, and the first C-h after a prefix loads
+  ;; embark.
   :init
   (setopt prefix-help-command #'embark-prefix-help-command))
 
@@ -503,16 +519,16 @@ a connection to answer."
 (use-package which-key
   :custom
   (which-key-idle-delay 1.0)
-  ;; Off, so which-key leaves prefix-help-command to embark.
+  ;; This is off, so which-key leaves prefix-help-command to embark.
   (which-key-use-C-h-commands nil)
   :init (which-key-mode 1))
 
 (use-package embark-consult
   :hook (embark-collect-mode . consult-preview-at-point-mode))
 
-;; Jump to a visible position: M-j, then the characters you see there. In
-;; isearch, M-j jumps to one of the matches. After M-j, `.' on a target runs
-;; Embark there and leaves point where it is. C-M-j keeps
+;; To jump to a visible position, press M-j, then type the characters you see
+;; there. In isearch, M-j jumps to one of the matches. After M-j, `.' on a
+;; target runs Embark there and leaves point where it is. C-M-j keeps
 ;; default-indent-new-line.
 (defvar avy-ring)
 (declare-function embark-act "embark")
@@ -555,13 +571,13 @@ Elsewhere, turn on `completion-preview-mode'."
   (corfu-auto-prefix 2)
   (corfu-cycle t))
 
-;; The docstring of the selected candidate, beside the popup.
+;; The docstring of the selected candidate shows beside the popup.
 (use-package corfu-popupinfo
   :after corfu
   :hook (corfu-mode . corfu-popupinfo-mode)
   :custom (corfu-popupinfo-delay '(0.25 . 0.1)))
 
-;; Extra completion sources: words in open buffers, and file paths.
+;; Cape adds completion sources: words in open buffers, and file paths.
 (use-package cape
   :init
   (add-hook 'completion-at-point-functions #'cape-dabbrev)
@@ -569,16 +585,18 @@ Elsewhere, turn on `completion-preview-mode'."
 
 ;;;; Search on rg
 
-;; xref and M-x grep shell out to grep by default. install.sh puts rg on every
-;; machine, so use it. Definitions and references pick in the minibuffer, with
-;; a preview; consult-xref is autoloaded, so this holds before consult loads.
+;; xref and M-x grep run grep by default. install.sh puts rg on every machine,
+;; so they run rg here. You pick a definition or a reference in the minibuffer,
+;; with a preview. consult-xref is autoloaded, so this holds before consult
+;; loads.
 (setopt xref-search-program 'ripgrep
         xref-show-xrefs-function #'consult-xref
         xref-show-definitions-function #'consult-xref)
 ;; grep appends /dev/null to a command so that grep names the file of a match,
-;; and rg would search that path too. -H names the file instead. setq, not
-;; :custom: grep-command is an autoloaded option, so a Custom set loads grep
-;; and compile at startup to check the type. grep keeps these when it loads.
+;; and rg would search that path too. -H names the file instead. This uses
+;; setq, not :custom. grep-command is an autoloaded option, so a Custom set
+;; loads grep and compile at startup to check the type. grep keeps these when
+;; it loads.
 (defvar grep-use-null-device)
 (setq grep-command "rg -nS -H --no-heading "
       grep-use-null-device nil)
@@ -588,7 +606,7 @@ Elsewhere, turn on `completion-preview-mode'."
 (require 'treesit)
 ;; Emacs 31 pins every grammar here to the commit its mode is tested with, and
 ;; each mode file registers its pin. An entry in this list would come first and
-;; win, so the list is for Emacs 30, whose modes register none.
+;; override the pin, so the list is for Emacs 30, whose modes register none.
 (when (< emacs-major-version 31)
   (setopt treesit-language-source-alist
           '((bash "https://github.com/tree-sitter/tree-sitter-bash")
@@ -602,7 +620,7 @@ Elsewhere, turn on `completion-preview-mode'."
             (toml "https://github.com/tree-sitter/tree-sitter-toml")
             (yaml "https://github.com/ikatyang/tree-sitter-yaml"))))
 
-;; Modes that have a classic twin are remapped to the tree-sitter one.
+;; Each classic mode that has a tree-sitter counterpart remaps to it.
 (setopt major-mode-remap-alist
         '((sh-mode . bash-ts-mode)
           (c-mode . c-ts-mode)
@@ -613,18 +631,18 @@ Elsewhere, turn on `completion-preview-mode'."
           (python-mode . python-ts-mode)
           (conf-toml-mode . toml-ts-mode)))
 
-;; Go and YAML have no classic mode in Emacs, and their ts-modes register a
-;; file association only when the grammar is already installed, so a fresh
-;; machine would open .go in fundamental-mode. Register the associations here;
+;; Go and YAML have no classic mode in Emacs. Their ts-modes register a file
+;; association only when the grammar is already installed, so a new machine
+;; would open .go in fundamental-mode. This registers the associations.
 ;; `my/treesit-install-missing' then fetches the grammar on the first file.
 (dolist (entry '(("\\.go\\'" . go-ts-mode)
                  ("/go\\.mod\\'" . go-mod-ts-mode)
                  ("\\.ya?ml\\'" . yaml-ts-mode)))
   (add-to-list 'auto-mode-alist entry))
 
-;; The mode name does not always match the grammar name (c++-ts-mode uses
-;; cpp, go-mod-ts-mode uses gomod), so the pairs are explicit rather than
-;; derived from the mode name.
+;; The mode name does not always match the grammar name: c++-ts-mode uses
+;; cpp, and go-mod-ts-mode uses gomod. So the pairs are explicit, not derived
+;; from the mode name.
 (defconst my/treesit-mode-languages
   '((bash-ts-mode . bash) (c-ts-mode . c) (c++-ts-mode . cpp)
     (go-ts-mode . go) (go-mod-ts-mode . gomod) (java-ts-mode . java)
@@ -632,12 +650,12 @@ Elsewhere, turn on `completion-preview-mode'."
     (yaml-ts-mode . yaml))
   "The grammar language of each tree-sitter mode this config uses.")
 
-;; A missing grammar installs itself on the first file of its kind, so a fresh
+;; A missing grammar installs itself on the first file of its kind, so a new
 ;; machine needs no manual step. Emacs 31 does this through
-;; `treesit-auto-install-grammar'; on 30 `my/treesit-install-missing' does it.
+;; `treesit-auto-install-grammar'. On 30, `my/treesit-install-missing' does it.
 (defun my/treesit-install-missing ()
-  "Install the grammar of the current tree-sitter mode when it is absent,
-then enter the mode again with the grammar in place."
+  "Install the grammar of the current tree-sitter mode when it is absent.
+Then enter the mode again with the grammar in place."
   (let ((lang (alist-get major-mode my/treesit-mode-languages)))
     (when (and lang (not (treesit-language-available-p lang)))
       (message "Installing the %s grammar..." lang)
@@ -658,18 +676,19 @@ then enter the mode again with the grammar in place."
   ;; eglot manages a file that xref opens outside the project, such as a
   ;; header under /usr/include.
   (eglot-extend-to-xref t)
-  ;; No events log. Set :size to a number to debug a server.
+  ;; eglot keeps no events log. Set :size to a number to debug a server.
   (eglot-events-buffer-config '(:size 0))
   :config
-  ;; First in the list, so eglot picks basedpyright over the other Python
-  ;; servers that its own table names.
+  ;; This entry is first in the list, so eglot picks basedpyright over the
+  ;; other Python servers that its own table names.
   (add-to-list 'eglot-server-programs
                '((python-mode python-ts-mode) . ("basedpyright-langserver" "--stdio"))))
 
 ;;;; Diagnostics
 
-;; A diagnostic shows at the end of its line, M-n and M-p walk them, and
-;; M-g f lists them. The end-of-line option takes t on Emacs 30 and 31 both.
+;; A diagnostic shows at the end of its line, M-n and M-p go through the
+;; diagnostics, and M-g f lists them. The end-of-line option takes t on Emacs
+;; 30 and 31 both.
 (use-package flymake
   :bind (:map flymake-mode-map
               ("M-n" . flymake-goto-next-error)
@@ -678,12 +697,12 @@ then enter the mode again with the grammar in place."
 
 ;;;; Format on save through the language server
 
-;; gopls, jdtls and clangd implement textDocument/formatting, so any buffer
-;; whose server reports the capability formats before a save; Go also gets its
+;; gopls, jdtls, and clangd implement textDocument/formatting. So any buffer
+;; whose server reports the capability formats before a save. Go also gets its
 ;; imports organised first, which is what goimports does. Python formats with
-;; ruff, in the next section. jdtls needs no profile: eglot sends tab-width and
-;; indent-tabs-mode as the formatting options, so Java gets 4 spaces from
-;; `tab-width'; a project that wants a style ships its own
+;; ruff, in the section Python formatter: ruff. jdtls needs no profile. eglot
+;; sends tab-width and indent-tabs-mode as the formatting options, so Java gets
+;; 4 spaces from `tab-width'. A project that needs a style supplies its own
 ;; java.format.settings.url.
 (declare-function eglot-managed-p "eglot")
 (declare-function eglot-server-capable "eglot")
@@ -698,7 +717,7 @@ then enter the mode again with the grammar in place."
 (put 'my/format-on-save 'safe-local-variable #'booleanp)
 
 (defun my/eglot-format-buffer ()
-  "Organize the imports where the server does that, then format the buffer."
+  "Organise the imports where the server does that, then format the buffer."
   (when (derived-mode-p 'go-ts-mode)
     (ignore-errors (eglot-code-action-organize-imports (point-min) (point-max))))
   (eglot-format-buffer))
@@ -714,13 +733,14 @@ then enter the mode again with the grammar in place."
     (remove-hook 'before-save-hook #'my/eglot-format-before-save t)))
 (add-hook 'eglot-managed-mode-hook #'my/eglot-format-on-save)
 
-;;;; Python formatting: ruff
+;;;; Python formatter: ruff
 
-;; basedpyright checks types and completes, and formats nothing: pyright does not
-;; implement textDocument/formatting. ruff is the formatter, installed as a
-;; uv tool by setup-python.sh, so run it on save: first the import sorter
-;; (rule set I, the isort rules), then the formatter, the order ruff itself
-;; documents. The replace keeps point and marks in place.
+;; basedpyright checks types and completes, and formats nothing: pyright does
+;; not implement textDocument/formatting. ruff is the formatter, and
+;; setup-python.sh installs it as a uv tool. So a save runs ruff: first the
+;; import sorter (rule set I, the isort rules), then the formatter. That is the
+;; order that ruff itself documents. The replace keeps point and marks in
+;; place.
 ;; ruff runs on the host of the file, so a remote file formats with the
 ;; pyproject.toml beside it. `process-file' goes to that host, and takes its
 ;; input from a file there, not from the buffer.
@@ -731,7 +751,8 @@ then enter the mode again with the grammar in place."
     (unwind-protect
         (progn
           (write-region (point-min) (point-max) in nil 'silent)
-          ;; stdout only: a warning on stderr would land in the formatted text.
+          ;; This takes stdout only: a warning on stderr would go into the
+          ;; formatted text.
           (if (zerop (apply #'process-file "ruff" in (list out nil) nil args))
               out
             (kill-buffer out)
@@ -756,7 +777,7 @@ then enter the mode again with the grammar in place."
   (when my/format-on-save (my/ruff-format-buffer)))
 
 (defun my/ruff-format-on-save ()
-  "Format with ruff before this buffer is saved."
+  "Format with ruff before each save of this buffer."
   (add-hook 'before-save-hook #'my/ruff-format-before-save nil t))
 (add-hook 'python-ts-mode-hook #'my/ruff-format-on-save)
 (add-hook 'python-mode-hook #'my/ruff-format-on-save)
@@ -774,13 +795,14 @@ then enter the mode again with the grammar in place."
         (t (message "No formatter for %s" major-mode))))
 (keymap-global-set "C-c f" #'my/format-buffer)
 
-;;;; Debugging: Dape
+;;;; Debugger: Dape
 
-;; A DAP client: breakpoints in the margin, locals and a REPL in side windows.
-;; gud's M-x gdb and M-x lldb stay for the text-only route. Adapters: gdb's own
-;; `-i dap' on Linux (gdb 14 or newer, which setup-c.sh installs), and lldb-dap,
-;; which Xcode ships outside PATH on macOS, hence xcrun.
-;; The keys live on C-c because gud.el runs
+;; Dape is a DAP client. It shows breakpoints in the margin, and locals and a
+;; REPL in side windows. gud's M-x gdb and M-x lldb stay as the text-only
+;; alternative. The adapters are gdb's own `-i dap' on Linux (gdb 14 or newer,
+;; which setup-c.sh installs), and lldb-dap. Xcode installs lldb-dap outside
+;; PATH on macOS, hence xcrun.
+;; The keys are on C-c because gud.el runs
 ;; (global-set-key gud-key-prefix gud-global-map) when it loads, and its prefix
 ;; is C-x C-a. A binding there disappears with the first M-x gdb.
 (declare-function dape-ensure-command "dape")
@@ -804,8 +826,8 @@ then enter the mode again with the grammar in place."
       ;; The default check runs COMMAND -c "import debugpy.adapter", which
       ;; debugpy-adapter rejects. Check that the command exists instead.
       (plist-put cfg 'ensure #'dape-ensure-command)
-      ;; Loopback only: the adapter evaluates arbitrary expressions in the
-      ;; debuggee, so a wildcard bind hands that to the whole network.
+      ;; The bind is loopback only: the adapter evaluates arbitrary expressions
+      ;; in the debuggee, so a wildcard bind gives that to the whole network.
       (plist-put cfg 'command-args '("--host" "127.0.0.1" "--port" :autoport)))))
 
 ;;;; Common Lisp
@@ -816,34 +838,35 @@ then enter the mode again with the grammar in place."
   :commands (sly sly-connect)
   :custom (inferior-lisp-program "sbcl"))
 
-;; Structural editing for Lisp: a delimiter always has its pair, and the sexp
-;; commands slurp, barf and raise. M-s stays the search prefix, and C-c s
+;; paredit edits Lisp by structure: a delimiter always has its pair, and the
+;; sexp commands slurp, barf, and raise. M-s stays the search prefix, and C-c s
 ;; splices. paredit inserts its own pairs, so electric-pair is off in these
 ;; buffers.
 (defvar paredit-mode-map)
 (declare-function paredit-splice-sexp "paredit")
 
-;; Not in *scratch* or the Sly REPL: paredit binds RET and C-j, which there
-;; send the input and evaluate the sexp. *scratch* is lisp-interaction-mode,
-;; which derives from emacs-lisp-mode and so runs its hook too.
+;; paredit stays off in *scratch* and the Sly REPL. It binds RET and C-j, which
+;; there send the input and evaluate the sexp. *scratch* is
+;; lisp-interaction-mode, which derives from emacs-lisp-mode and so runs its
+;; hook too.
 (defun my/paredit-maybe ()
   "Turn on `paredit-mode', except in `lisp-interaction-mode'."
   (unless (derived-mode-p 'lisp-interaction-mode)
     (paredit-mode 1)))
 (defun my/paredit-no-electric-pair ()
-  "Turn `electric-pair-local-mode' off; paredit pairs the delimiters."
+  "Turn `electric-pair-local-mode' off, because paredit pairs the delimiters."
   (electric-pair-local-mode -1))
 (use-package paredit
-  ;; Only once installed: package.el opens paredit's own files in
-  ;; emacs-lisp-mode while it generates their autoloads, and the mode hook
-  ;; would call a paredit that is not loadable yet.
+  ;; This applies only once paredit is installed. package.el opens paredit's
+  ;; own files in emacs-lisp-mode while it generates their autoloads. The mode
+  ;; hook would then call a paredit that is not loadable yet.
   :if (locate-library "paredit")
   :hook (((lisp-mode emacs-lisp-mode) . my/paredit-maybe)
          (paredit-mode . my/paredit-no-electric-pair))
   :config
   (keymap-unset paredit-mode-map "M-s" t)
   ;; M-? stays xref-find-references, and C-<left> and C-<right> stay windmove.
-  ;; C-) and C-} still slurp and barf.
+  ;; C-) and C-} remain the slurp and barf keys.
   (dolist (key '("M-?" "C-<left>" "C-<right>"))
     (keymap-unset paredit-mode-map key t))
   (keymap-set paredit-mode-map "C-c s" #'paredit-splice-sexp))
@@ -851,9 +874,9 @@ then enter the mode again with the grammar in place."
 ;;;; Magit
 
 ;; C-x t g in tmux opens magit in a popup, in a frame made for that one job.
-;; The tools menu calls `my/magit-popup', which marks the frame, and `q'
-;; deletes a marked frame rather than leaving it on *scratch*. A magit buffer
-;; reached any other way buries, because no other frame carries the mark.
+;; The tools menu calls `my/magit-popup', which marks the frame. `q' deletes
+;; a marked frame, and does not leave it on *scratch*. A magit buffer reached
+;; any other way buries, because no other frame has the mark.
 (defun my/magit-popup ()
   "Open `magit-status' in a frame that `q' may close."
   (interactive)
@@ -871,14 +894,14 @@ then enter the mode again with the grammar in place."
 (use-package magit
   :bind ("C-x g" . magit-status)
   :custom (magit-bury-buffer-function #'my/magit-bury-buffer)
-  ;; Over TRAMP's direct processes, a hunk stage hangs on a pipe, not on a pty.
+  ;; Over TRAMP's direct processes, a hunk stage blocks on a pipe, not on a pty.
   :config (setq magit-tramp-pipe-stty-settings 'pty))
 
 ;; Bars beside the buffer mark the lines that differ from git, and magit
 ;; refreshes them when it refreshes itself. The marks go in the margin, which a
 ;; terminal frame has, rather than the fringe, which it has not.
-;; One idle second after startup, because the modes load vc, log-view, and
-;; diff-mode. A buffer that is already open gets its margin then.
+;; The package loads one idle second after startup, because the modes load vc,
+;; log-view, and diff-mode. A buffer that is already open gets its margin then.
 (use-package diff-hl
   :defer 1
   :hook (magit-post-refresh . diff-hl-magit-post-refresh)
@@ -888,21 +911,22 @@ then enter the mode again with the grammar in place."
 
 ;;;; Shells
 
-;; In a tty frame, tmux is the terminal: M-n splits and M-f pops a shell. A GUI
-;; frame (ce, alt+shift+o, VISUAL) has no tmux, so the shells live here.
+;; In a tty frame, tmux is the terminal: M-n splits and M-f opens a popup
+;; shell. A GUI frame (ce, alt+shift+o, VISUAL) has no tmux, so the shells are
+;; here.
 ;; eshell is the Lisp shell, on C-x p e. Its full-screen commands run in eat,
 ;; not in term.el.
 ;; em-term holds the list, and loads with the first eshell.
 (use-package em-term
   :defer t
   :config
-  ;; TUI programs this repository uses, beyond eshell's own list.
+  ;; The TUI programs that this repository uses extend eshell's own list.
   (dolist (cmd '("btop" "k9s" "lazydocker" "claude"))
     (add-to-list 'eshell-visual-commands cmd)))
 
 ;; eat runs a real bash, so the fzf keys and the .aliases functions work, which
-;; eshell cannot offer. It is pure Elisp, from NonGNU ELPA: nothing native can
-;; take the daemon down. .bashrc sources the shell integration for directory
+;; eshell cannot offer. It is pure Elisp, from NonGNU ELPA: no native code can
+;; crash the daemon. .bashrc sources the shell integration for directory
 ;; tracking.
 (use-package eat
   :hook (eshell-load . eat-eshell-visual-command-mode)
@@ -917,9 +941,9 @@ then enter the mode again with the grammar in place."
 
 ;;;; Org
 
-;; Notes live in $ORG_DIR, outside the Obsidian vault, which stays markdown
+;; Notes are in $ORG_DIR, outside the Obsidian vault, which stays markdown
 ;; because Obsidian and the vault commands read it. Babel runs a block on
-;; C-c C-c and asks once per block; a notebook shares one interpreter across
+;; C-c C-c and asks once per block. A notebook shares one interpreter across
 ;; its blocks with `#+PROPERTY: header-args :session nb :results output'.
 (use-package org
   :bind (("C-c a" . org-agenda)
@@ -936,7 +960,7 @@ then enter the mode again with the grammar in place."
   (org-src-preserve-indentation t)
   (org-edit-src-content-indentation 0)
   (org-confirm-babel-evaluate t)
-  ;; python3 on PATH. A notebook that needs packages sets, per file,
+  ;; This is the python3 on PATH. A notebook that needs packages sets, per file,
   ;; #+PROPERTY: header-args:python :python "uv run --project DIR python"
   (org-babel-python-command "python3")
   ;; ob-lisp defaults to SLIME; the REPL here is Sly.
@@ -950,9 +974,9 @@ then enter the mode again with the grammar in place."
 
 ;; A :session is an interpreter in a comint buffer, and Org never stops it.
 ;; The advice records each buffer that a Python or shell session start
-;; returns, so the kill takes those and leaves your own M-x shell and
-;; run-python alone. Sly is left alone too: it is your own REPL, and Babel
-;; only borrows it.
+;; returns. So the kill takes those buffers, and leaves your own M-x shell and
+;; run-python alone. The kill leaves Sly alone too: it is your own REPL, and
+;; Babel only uses it.
 (defvar my/org-babel-session-buffers nil
   "The buffers that Babel started, or took, as a :session interpreter.")
 
@@ -990,12 +1014,12 @@ then enter the mode again with the grammar in place."
 
 ;;;; Markdown
 
-;; The Obsidian vault and every README. text-mode-hook gives the buffer its
-;; proportional face and its wrapping.
+;; This mode is for the Obsidian vault and every README. text-mode-hook gives
+;; the buffer its proportional face and its wrapping.
 (use-package markdown-mode
   :defer t)
 
-;;;; Reading
+;;;; Web and feeds
 
 ;; EWW renders a page as text, which is what an article is, so it takes every
 ;; link Emacs opens. C-c w opens a URL, and offers the one at point. In the
@@ -1014,10 +1038,10 @@ then enter the mode again with the grammar in place."
   (shr-use-colors nil)
   (shr-max-image-proportion 0.6))
 
-;; Four kinds of page need a JavaScript engine or a session that EWW has
-;; neither of, so they go straight to the system browser. A page reached any
-;; other way opens in EWW, and & sends it on from there. A host that one
-;; machine alone knows belongs in lisp/site.el.
+;; Four kinds of page need a JavaScript engine or a session, and EWW has
+;; neither, so they go straight to the system browser. A page reached any
+;; other way opens in EWW, and & sends it on from there. A host that is
+;; specific to one machine belongs in lisp/site.el.
 (setopt browse-url-browser-function #'eww-browse-url
         browse-url-secondary-browser-function #'browse-url-default-browser
         browse-url-handlers
@@ -1026,9 +1050,9 @@ then enter the mode again with the grammar in place."
           ("\\`https?://\\([^/]*\\.\\)?github\\.com/" . browse-url-default-browser)
           ("\\`https?://\\(localhost\\|127\\.0\\.0\\.1\\)[:/]" . browse-url-default-browser)))
 
-;; An RSS reader on C-c e. elfeed.org holds the feeds, so every machine reads
-;; the same list; the database is generated state, and stays on the machine
-;; that read it.
+;; elfeed is an RSS reader, on C-c e. elfeed.org holds the feeds, so every
+;; machine reads the same list. The database is generated state, and stays on
+;; the machine that read it.
 (use-package elfeed
   :bind ("C-c e" . elfeed)
   :custom
@@ -1045,15 +1069,15 @@ then enter the mode again with the grammar in place."
 
 ;; Gnus reads the mailbox over IMAP, and the public list archives over NNTP.
 ;; The null backend is the primary method, so every server is an equal entry in
-;; the secondary list, and a second provider is a second entry. The password
-;; comes from authinfo.gpg, which gpg decrypts through the YubiKey, so no login
+;; the secondary list. A second provider is a second entry. The password comes
+;; from authinfo.gpg, which gpg decrypts through the YubiKey, so no login
 ;; appears here. `gnus-posting-styles' is where a From address per account goes.
 
 (defconst my/mail-dir (expand-file-name "mail/" my/state-dir)
   "Where Gnus keeps what it generates: group state, caches and drafts.")
 
-;; The servers, through `setq' rather than `setopt': the type of
-;; `gnus-select-method' lives in gnus.el, so a `setopt' loads the whole of Gnus
+;; This sets the servers through `setq', not `setopt'. The type of
+;; `gnus-select-method' is in gnus.el, so a `setopt' loads the whole of Gnus
 ;; at startup to check the value against it.
 (setq gnus-select-method '(nnnil "")
       gnus-secondary-select-methods
@@ -1061,31 +1085,35 @@ then enter the mode again with the grammar in place."
                 (nnimap-address "imap.gmail.com")
                 (nnimap-server-port 993)
                 (nnimap-stream ssl))
-        ;; Public archives, and no account: lore carries the kernel lists and
-        ;; their neighbours, gmane the GNU and Emacs ones. `A A' in the group
-        ;; buffer lists what a server holds, and `u' subscribes to a group.
+        ;; These are public archives, and need no account. lore holds the
+        ;; kernel lists and the lists related to them, and gmane holds the GNU
+        ;; and Emacs ones. `A A' in the group buffer lists what a server holds,
+        ;; and `u' subscribes to a group.
         (nntp "lore" (nntp-address "nntp.lore.kernel.org"))
         (nntp "gmane" (nntp-address "news.gmane.io"))))
 
-;; The address is the one Gmail sends as; an alias it does not know about it
-;; rewrites. Left alone, Gnus fills ~/News and ~/Mail, writes ~/.newsrc, and
-;; drops an autosaved draft in the home directory.
-;; setq, not setopt: to check the type, setopt loads sendmail at startup. Gnus
-;; sends with message, and message follows send-mail-function when it loads.
+;; The address is the one that Gmail sends as. Gmail rewrites an alias that it
+;; does not recognise. With its defaults, Gnus fills ~/News and ~/Mail, writes
+;; ~/.newsrc, and puts an autosaved draft in the home directory.
+;; This uses setq, not setopt: to check the type, setopt loads sendmail at
+;; startup. Gnus sends with message, and message follows send-mail-function
+;; when it loads.
 (setq send-mail-function #'smtpmail-send-it)
 (setopt user-full-name "Ishmael Aqsar"
         user-mail-address "ishmael-dev@aqsar.dev"
-        ;; One file, and an encrypted one. A plaintext ~/.authinfo is never
-        ;; read, and the credentials keep out of the home directory.
+        ;; The list is one file, and the file is encrypted. Emacs never reads
+        ;; a plaintext ~/.authinfo, and the credentials stay out of the home
+        ;; directory.
         auth-sources (list (locate-user-emacs-file "authinfo.gpg"))
         smtpmail-smtp-server "smtp.gmail.com"
         smtpmail-smtp-service 587
         smtpmail-stream-type 'starttls
-        ;; A server that carries thousands of lists answers slowly, and a list
-        ;; is something you go and find rather than hear about at every start.
+        ;; A server that holds thousands of lists answers slowly. You look for
+        ;; a list yourself, so Gnus has no need to report new lists at every
+        ;; start.
         gnus-check-new-newsgroups nil
         ;; Gnus alone reads the .newsrc.eld beside it, so the legacy .newsrc
-        ;; costs a write and buys nothing.
+        ;; takes a write and gives no benefit.
         gnus-save-newsrc-file nil
         gnus-read-newsrc-file nil
         gnus-home-directory my/mail-dir
@@ -1110,13 +1138,13 @@ then enter the mode again with the grammar in place."
 
 ;; q-mode edits .q files and runs a q shell in comint. Its flymake backend
 ;; evaluates the file in a local q, so a query file would flag every remote
-;; table as unknown; flymake stays off in .q buffers, and nothing here turns
+;; table as unknown. So flymake stays off in .q buffers, and nothing here turns
 ;; it on.
 (use-package q-mode
   :defer t)
 
 ;; kdb.el, in lisp/, runs q buffers against a remote kdb server from
-;; `kdb-targets': a local q holds the handle, results print at a wide console
+;; `kdb-targets'. A local q holds the handle. Results print at a wide console
 ;; and open in a grid, and completion offers the server's tables and columns.
 ;; The targets are site data: lisp/kdb-site.el sets them where it exists.
 (use-package kdb
@@ -1127,10 +1155,10 @@ then enter the mode again with the grammar in place."
 
 ;;;; Site
 
-;; ~/.config/emacs/lisp/site.el holds what one machine knows, like kdb-site.el:
-;; the directory classes of shared repositories, whose diffs must stay small,
-;; and a browse-url handler for an internal host. The public repository carries
-;; neither file. For example:
+;; ~/.config/emacs/lisp/site.el holds what is specific to one machine, like
+;; kdb-site.el. It holds the directory classes of shared repositories, whose
+;; diffs must stay small, and a browse-url handler for an internal host. The
+;; public repository has neither file. For example:
 ;;   (dir-locals-set-class-variables 'shared '((nil . ((my/format-on-save . nil)))))
 ;;   (dir-locals-set-directory-class "~/work/shared-repo/" 'shared)
 (load (locate-user-emacs-file "lisp/site.el") 'noerror 'nomessage)

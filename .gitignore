@@ -3,6 +3,6 @@ __pycache__/
 *.pyc
 
 # Finder metadata, and the backups sync-dotfiles makes when a link replaces
-# a real file. sync-dotfiles skips what git ignores, so these never link.
+# a real file. sync-dotfiles skips what git ignores, so it never links them.
 .DS_Store
 *.bak

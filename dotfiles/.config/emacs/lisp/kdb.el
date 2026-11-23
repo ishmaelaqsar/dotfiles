@@ -2,35 +2,35 @@
 
 ;;; Commentary:
 
-;; A kdb query workbench on q-mode.
+;; kdb.el is a kdb query workbench on q-mode.
 ;;
 ;; A q buffer is bound to one target from `kdb-targets'.  The first run asks
-;; for the target and keeps it.  `C-c C-c' sends the statement at point; the
+;; for the target and keeps it.  `C-c C-c' sends the statement at point.  The
 ;; run hint above each statement does the same on a click.  The q-mode eval
 ;; keys send the text as written.  `C-c k n' opens a scratch q buffer bound
 ;; to a target, and `C-c k s' saves the region as a dated query file.
 ;;
 ;; In a scratch buffer each result also shows under its statement, as in a
 ;; REPL, up to `kdb-inline-max-lines' lines.  `C-c k i' turns that on or off
-;; in any buffer, `C-c k .' shows a whole reply, and `C-c k k' clears the
+;; in any buffer.  `C-c k .' shows a whole reply, and `C-c k k' clears the
 ;; one at point.
 ;;
 ;; Each target has a `kdb-shell-mode' buffer: a local q process, started
 ;; with kdb-driver.q, that holds one handle to the remote server.  Text sent
 ;; to it runs remotely and prints at a wide console.  Two prefixes stay
 ;; local: `\' for a q system command, and `kdb-local-prefix' (`%'), which
-;; is stripped.  `.kdb.last' in the local q holds the last remote result.
-;; A handle the server has closed opens again on the next run.
+;; kdb.el strips.  `.kdb.last' in the local q holds the last remote result.
+;; A handle that the server closes opens again on the next run.
 ;;
 ;; A table result opens in a `kdb-grid-mode' buffer: a `tabulated-list' with
-;; a frozen header and sortable columns; `f' filters the rows.  The window
-;; opens under the frame; `kdb-grid-window' moves it, and `C-c k q' closes it
-;; from any window.
+;; a frozen header and sortable columns.  `f' filters the rows.  The window
+;; opens under the frame.  `kdb-grid-window' moves it, and `C-c k q' closes
+;; it from any window.
 ;;
 ;; Completion at point offers the target's table names anywhere, and the
 ;; columns of each table named in the statement at point, together with
 ;; q-mode's keywords.  `C-c k T' shows `meta' of a table.  The schema loads
-;; when a buffer is bound to a target; `C-c k R' loads it again.
+;; when a buffer is bound to a target.  `C-c k R' loads it again.
 ;;
 ;; `kdb-targets' is empty here.  A site file, kdb-site.el, sets it, with
 ;; `kdb-qhome' when the machine needs it.  `kdb-query-directory' comes from
@@ -47,8 +47,8 @@
 
 (defcustom kdb-targets nil
   "Alist of remote kdb servers.
-Each element is (NAME . PLIST).  PLIST has :host, :port, and :user; :user
-may be nil for an empty login.  A non-nil :production only changes the
+Each element is (NAME . PLIST).  PLIST has :host, :port, and :user.  :user
+can be nil for an empty login.  A non-nil :production only changes the
 header line of the shell buffer."
   :type '(alist :key-type (string :tag "name")
                 :value-type (plist :options (:host :port :user :production)))
@@ -56,7 +56,7 @@ header line of the shell buffer."
 
 (defcustom kdb-local-prefix "%"
   "Prefix that routes a send to the local q instead of the remote server.
-The prefix is stripped before the text is sent."
+kdb.el strips the prefix before it sends the text."
   :type 'string
   :group 'kdb)
 
@@ -80,8 +80,8 @@ q reads its licence from QHOME.  Set this when the shell does not export it."
   :group 'kdb)
 
 (defcustom kdb-grid-max-rows 5000
-  "Most rows the grid loads from one result.
-The mode line shows how many rows the result had."
+  "The maximum number of rows that the grid loads from one result.
+The mode line shows how many rows the result has."
   :type 'natnum
   :group 'kdb)
 
@@ -94,7 +94,7 @@ the selected one, and nil leaves the choice to `display-buffer-alist'."
 
 (defcustom kdb-grid-window-size 0.4
   "Fraction of the frame the grid window takes.
-Its height when at the bottom, its width when at the right."
+This is its height at the bottom, and its width at the right."
   :type 'number
   :group 'kdb)
 
@@ -114,17 +114,17 @@ Its height when at the bottom, its width when at the right."
   "The q file the local process loads at start.")
 
 (defvar-local kdb--target nil
-  "In a shell buffer, the (NAME . PLIST) entry of `kdb-targets' it talks to.")
+  "In a shell buffer, the (NAME . PLIST) entry of `kdb-targets' it connects to.")
 
 (defvar-local kdb--banner-pending t
-  "In a shell buffer, non-nil until the q banner has been removed.")
+  "In a shell buffer, non-nil until the output filter removes the q banner.")
 
 (defvar-local kdb-buffer-target nil
   "In a `.q' buffer, the name of the `kdb-targets' entry it runs against.")
 (put 'kdb-buffer-target 'safe-local-variable #'stringp)
 
 (defvar-local kdb-inline-results nil
-  "When non-nil, a reply renders under the statement that produced it.
+  "When non-nil, a reply renders under the statement that produces it.
 `kdb-scratch' turns it on in the buffers it creates.")
 
 (defvar kdb--schemas (make-hash-table :test #'equal)
@@ -147,8 +147,9 @@ Its height when at the bottom, its width when at the right."
 
 (defun kdb--input-sender (proc string)
   "Send STRING to PROC, the local q, for local or remote evaluation.
-`q-eval-region' prepends `q-eval-prefix' for a local q shell; that
-prefix is removed first, because the remote server does the display."
+`q-eval-region' prepends `q-eval-prefix' for a local q shell.  This
+function removes that prefix first, because the remote server does the
+display."
   (let ((text (string-remove-prefix q-eval-prefix string)))
     (comint-simple-send
      proc
@@ -183,7 +184,7 @@ prefix is removed first, because the remote server does the display."
 
 (defun kdb--driver-directory ()
   "Return `kdb--driver-directory', made on first use and removed at exit.
-Mode 700, so no other user can plant a file for `kdb--read-lines'."
+The mode is 700, so no other user can put a file there for `kdb--read-lines'."
   (unless (and kdb--driver-directory (file-directory-p kdb--driver-directory))
     (setq kdb--driver-directory (make-temp-file "kdb-" t))
     (add-hook 'kill-emacs-hook #'kdb--delete-driver-directory))
@@ -207,10 +208,10 @@ reads and deletes only a file that kdb-driver.q wrote."
   "Act on the marker lines of the shell process, after each output chunk.
 A `kdb-grid:' line names a CSV file of a table result: load it into the
 grid.  A `kdb-schema:' line names the schema file: load it into
-`kdb--schemas'.  Both lines are removed when `kdb--driver-file-p' accepts
-the path; any other such line stays as output.  The first `kdb: connected'
-or `kdb: connect failed' line ends the q banner: remove everything before
-it."
+`kdb--schemas'.  Remove a line of either kind when `kdb--driver-file-p'
+accepts the path.  Any other such line stays as output.  The first
+`kdb: connected' or `kdb: connect failed' line ends the q banner: remove
+everything before it."
   (let ((proc (get-buffer-process (current-buffer)))
         (start (or (and comint-last-output-start
                         (marker-position comint-last-output-start))
@@ -249,7 +250,7 @@ it."
 
 (define-derived-mode kdb-shell-mode q-shell-mode "KDB"
   "Major mode for a local q shell that relays to a remote kdb server.
-Derived from `q-shell-mode', so q-mode treats the buffer as a q shell."
+The mode derives from `q-shell-mode', so q-mode treats the buffer as a q shell."
   (setq-local comint-input-sender #'kdb--input-sender)
   (setq-local truncate-lines t)
   (font-lock-add-keywords nil '(("^ERR: .*" 0 'error t)
@@ -318,7 +319,7 @@ becomes the buffer's target."
     (q-activate-buffer buffer)
     (pop-to-buffer buffer)))
 
-;;;; Buffer target and sending
+;;;; Buffer target and send
 
 ;;;###autoload
 (defun kdb-scratch (name)
@@ -347,7 +348,7 @@ The buffer is `*kdb scratch: NAME*', in `q-mode' with `kdb-mode' on."
 
 (defun kdb-set-target (name)
   "Bind the current buffer to the `kdb-targets' entry NAME.
-The target's shell starts, so its schema is loaded for completion."
+The target's shell starts, so its schema loads for completion."
   (interactive (list (kdb--read-target)))
   (setq kdb-buffer-target name)
   (kdb--ensure-shell name)
@@ -393,8 +394,8 @@ The target's shell starts, so its schema is loaded for completion."
 ;;;; Eval commands
 
 ;; `q-eval-region' strips comments and blank lines and folds indented lines
-;; before it sends, which suits a local q but merges the statements of a
-;; query file.  These send the text as written.
+;; before it sends.  That suits a local q, but it merges the statements of a
+;; query file.  These commands send the text as written.
 
 (defun kdb--span (start end)
   "Return the (BEG . END) line span around START..END for q-mode."
@@ -496,7 +497,7 @@ With a prefix argument ASK, choose the target first."
             (forward-line 1)))))))
 
 (defun kdb--hints-schedule (&rest _)
-  "Refresh the run hints once the buffer has been idle for a moment."
+  "Refresh the run hints once the buffer is idle for a moment."
   (when kdb--hint-timer
     (cancel-timer kdb--hint-timer))
   (setq kdb--hint-timer
@@ -512,7 +513,7 @@ With a prefix argument ASK, choose the target first."
 ;; `kdb--output-filter' is the later-added local hook and so runs first.
 
 (defcustom kdb-inline-max-lines 40
-  "Most lines of a reply that show under its statement.
+  "The maximum number of lines of a reply that show under its statement.
 `q-inline-show-full' shows the whole reply."
   :type 'natnum
   :group 'kdb)
@@ -543,14 +544,14 @@ With a prefix argument ASK, choose the target first."
     (propertize (concat "\n" text) 'face 'kdb-inline-face)))
 
 (defun kdb--inline-invalidate (overlay after-p &rest _)
-  "Delete OVERLAY once its statement is edited.
-The hooks run before and after a change; AFTER-P marks the second call."
+  "Delete OVERLAY once an edit changes its statement.
+The hooks run before and after a change.  AFTER-P marks the second call."
   (when after-p (delete-overlay overlay)))
 
 (defun kdb--inline-reply (reply source-beg source-end)
   "Show REPLY under the statement between SOURCE-BEG and SOURCE-END.
-A `q-reply-functions' member.  It acts in a `kdb-mode' buffer with
-`kdb-inline-results' on.  The overlay carries the properties of a
+This is a `q-reply-functions' member.  It acts in a `kdb-mode' buffer with
+`kdb-inline-results' on.  The overlay has the properties of a
 `q-inline-mode' result, so q-mode's show and clear commands work on it."
   (let ((buf (and source-beg (marker-buffer source-beg))))
     (when (and buf (buffer-live-p buf)
@@ -581,7 +582,7 @@ A `q-reply-functions' member.  It acts in a `kdb-mode' buffer with
   "The regexp that rows must match, or nil for every row.")
 
 (defvar-local kdb--grid-total 0
-  "How many rows the result had, loaded or not.")
+  "How many rows the result has, loaded or not.")
 
 (defun kdb--csv-fields (line)
   "Split LINE, one CSV record as q writes it, into a list of fields."
@@ -672,7 +673,7 @@ An empty REGEXP shows every row."
 
 (defun kdb--grid-load (path total name)
   "Load the CSV file at PATH, TOTAL rows before the cap, into the grid of NAME.
-The file is deleted after it is read."
+The function reads the file, then deletes it."
   (let* ((lines (kdb--read-lines path))
          (names (and lines (kdb--csv-fields (car lines))))
          (id 0)
@@ -744,7 +745,8 @@ The file has one `table col col' line per table."
 
 (defun kdb-completion-at-point ()
   "Complete the target's table names, and the columns of tables in the statement.
-A `completion-at-point-functions' member for buffers with a loaded schema."
+This is a `completion-at-point-functions' member for buffers with a loaded
+schema."
   (let ((bounds (bounds-of-thing-at-point 'symbol))
         (schema (kdb--schema)))
     (when (and bounds schema)
@@ -783,7 +785,7 @@ The result prints there and opens in the grid."
   (interactive)
   (kdb--send (concat kdb-local-prefix ".kdb.schema[]")))
 
-;;;; Saving a query
+;;;; Save a query
 
 (defun kdb--slug-p (slug)
   "Return non-nil when SLUG is lower-case words joined by hyphens."
@@ -793,7 +795,7 @@ The result prints there and opens in the grid."
   "Save the region BEG..END, or the buffer, as a dated query file.
 SLUG names the file, `YYYY-MM-DD-SLUG.q', under `kdb-query-directory'.
 PURPOSE fills the first header line.  The env/db line names the buffer's
-target, which `kdb--header-target' reads back when the file is opened."
+target, which `kdb--header-target' reads back when the file opens."
   (interactive
    (let ((slug (read-string "Slug (lower-case-hyphens): ")))
      (unless (kdb--slug-p slug)
@@ -822,7 +824,7 @@ target, which `kdb--header-target' reads back when the file is opened."
 
 ;;;; Keys and modes
 
-;; The keys sit outside the defvar, so a reload of this file updates them.
+;; The keys are outside the defvar, so a reload of this file updates them.
 (defvar kdb-map (make-sparse-keymap)
   "Prefix keymap for the kdb commands.")
 (define-key kdb-map "c" #'kdb-connect)
@@ -854,8 +856,8 @@ target, which `kdb--header-target' reads back when the file is opened."
 ;;;###autoload
 (define-minor-mode kdb-mode
   "Run the statements of a q buffer against a kdb target.
-\\[kdb-eval-statement] sends the statement at point; the q-mode eval keys
-send as written.  The first run asks for the target and keeps it; a prefix
+\\[kdb-eval-statement] sends the statement at point.  The q-mode eval keys
+send as written.  The first run asks for the target and keeps it.  A prefix
 argument asks again.  Each statement shows a run hint that a click runs.
 Completion offers the target's tables and the columns of tables in the
 statement.
@@ -867,9 +869,9 @@ statement.
         (setq kdb--capf-function (kdb--capf))
         (add-hook 'completion-at-point-functions kdb--capf-function nil t)
         (add-hook 'after-change-functions #'kdb--hints-schedule nil t)
-        ;; A saved query file names its target on the header line. The
+        ;; A saved query file names its target on the header line.  The
         ;; target starts a q shell, so with no q the buffer takes the name
-        ;; only, and the file still opens.
+        ;; only.  That lets the file open.
         (let ((name (and (not kdb-buffer-target) (kdb--header-target))))
           (cond ((null name))
                 ((executable-find q-program) (kdb-set-target name))

@@ -38,7 +38,7 @@ ENV/
 pip-wheel-metadata/
 pip-log.txt
 
-# Testing and coverage
+# Tests and coverage
 .pytest_cache/
 .tox/
 .coverage
@@ -123,8 +123,8 @@ Thumbs.db
 *.gz
 *.iso
 *.jar
-# After *.jar, because the last pattern that matches wins. The wrapper jar
-# belongs in the repository: ./gradlew needs it.
+# This pattern comes after *.jar, because the last pattern that matches takes
+# precedence. The wrapper jar belongs in the repository: ./gradlew needs it.
 !gradle/wrapper/gradle-wrapper.jar
 *.war
 *.nar

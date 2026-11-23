@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Sync engine test: runs a scratch copy of lib/sync-dotfiles against scratch
-# home directories. Needs bash and python3, and runs from any directory:
+# Sync engine test. It runs a scratch copy of lib/sync-dotfiles against
+# scratch home directories. It needs bash and python3, and runs from any
+# directory:
 #
 #   bash test/sync.sh
 set -uo pipefail
@@ -26,8 +27,8 @@ mkdir "$WORK/fresh"
 run_sync "$WORK/fresh" && run_sync --check "$WORK/fresh" \
     && pass "a fresh sync links every file" || flunk "a fresh sync does not pass its own check"
 
-# A directory link into the repository. A write through it lands on the
-# repository file itself.
+# This case is a directory link into the repository. A write through it goes
+# to the repository file itself.
 mkdir -p "$WORK/linked/.config"
 ln -s "$SRC/.config/app" "$WORK/linked/.config/app"
 run_sync "$WORK/linked"

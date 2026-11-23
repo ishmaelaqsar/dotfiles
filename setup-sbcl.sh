@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Common Lisp: SBCL + Quicklisp. No LSP on purpose — CL tooling speaks
-# Swank/Slynk (Slime/Sly in Emacs; Lem has native CL support), both loaded
-# via Quicklisp by the editor. SBCL's debugger is built in; gdb also works
-# on native code. Idempotent.
+# Common Lisp: SBCL and Quicklisp. No LSP, on purpose: CL tools use
+# Swank/Slynk (Slime/Sly in Emacs; Lem has native CL support), and the editor
+# loads both through Quicklisp. SBCL's debugger is built in, and gdb also
+# works on native code. Idempotent.
 
-# The Quicklisp bootstrap always acts, so a dry run stops instead of half planning.
+# The Quicklisp bootstrap always acts, so a dry run could plan only a part of
+# the work. It stops instead.
 case "${1:-}" in
     -h|--help)
         sed -n '3,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'

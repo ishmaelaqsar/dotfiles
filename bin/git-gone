@@ -39,8 +39,9 @@ done
 echo "Pruning remote-tracking refs..."
 git fetch --prune >/dev/null 2>&1
 
-# Branches whose upstream is gone. %(upstream:track) holds only the tracking
-# state, so a commit subject cannot match, as it can in `git branch -vv`.
+# Find the branches whose upstream is gone. %(upstream:track) holds only the
+# tracking state, so a commit subject cannot match, as it can in
+# `git branch -vv`.
 branches=$(git for-each-ref --format='%(refname:lstrip=2) %(upstream:track)' refs/heads \
     | awk '$2 == "[gone]" { print $1 }')
 

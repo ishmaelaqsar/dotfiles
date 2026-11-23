@@ -3,8 +3,9 @@
 gnome-settings — apply, dump, or restore the GNOME desktop settings this repo
 manages. gsettings is GNOME's counterpart to `defaults write` on macOS.
 
-Only the keys in SETTINGS are touched. A full `dconf dump /` is not tracked on
-purpose: it is machine-specific and unreadable in a diff.
+The script changes only the keys in SETTINGS. The repository does not track a
+full `dconf dump /` on purpose: it is machine-specific and unreadable in a
+diff.
 
 Before a key changes, the script writes its previous value to
 ~/.local/state/dotfiles/gnome-settings.json. `restore` and cleanup.sh read that
@@ -14,7 +15,7 @@ file to put the desktop back.
 USAGE = """Usage: gnome-settings <command>
 
   apply      Set every managed key. install.sh runs this when it detects GNOME.
-  dump       Print the current value of every managed key. Changes nothing.
+  dump       Print the current value of every managed key. Change nothing.
   restore    Put the previous values back, and delete the state file.
              cleanup.sh runs this.
   -h, --help Print this text.
@@ -50,7 +51,8 @@ LAUNCHERS = [
     # Super+Return opens a terminal in i3 and sway, and GNOME leaves the key
     # free.
     ("terminal", "Ghostty", "ghostty", "<Super>Return"),
-    # A new frame on the running daemon, and start the daemon when none runs.
+    # Open a new frame on the running daemon, and start the daemon when none
+    # runs.
     ("emacs", "Emacs", "emacsclient -c --alternate-editor=", "<Super>e"),
 ]
 
@@ -66,47 +68,49 @@ def kb_schema(slug):
     return f"{KB_SCHEMA}:{kb_path(slug)}"
 
 
-# How many static workspaces to keep, and therefore how many Super+N jumps.
+# The number of static workspaces to keep, and therefore of Super+N jumps.
 WORKSPACES = 4
 
 # (schema, key, value). Values are GVariant text, exactly as `gsettings set`
-# takes them — so a string carries its own quotes.
+# takes them, so a string includes its own quotes.
 SETTINGS = [
     # GTK4 and libadwaita apps read the key theme here, not from
-    # ~/.config/gtk-3.0/settings.ini. Both are needed to cover GTK2/3 and GTK4.
+    # ~/.config/gtk-3.0/settings.ini. You need both to cover GTK2/3 and GTK4.
     ("org.gnome.desktop.interface", "gtk-key-theme", "'Emacs'"),
     ("org.gnome.desktop.interface", "color-scheme", "'prefer-dark'"),
     ("org.gnome.desktop.interface", "monospace-font-name", "'0xProto Nerd Font Mono 12'"),
-    # Caps Lock as a second Control.
+    # Caps Lock is a second Control.
     ("org.gnome.desktop.input-sources", "xkb-options", "['ctrl:nocaps']"),
     ("org.gnome.desktop.peripherals.keyboard", "delay", "250"),
     ("org.gnome.desktop.peripherals.keyboard", "repeat-interval", "25"),
     ("org.gnome.settings-daemon.plugins.color", "night-light-enabled", "true"),
-    # Fractional scaling on Wayland.
+    # This feature enables fractional scaling on Wayland.
     ("org.gnome.mutter", "experimental-features", "['scale-monitor-framebuffer']"),
-    # Nautilus "Open in Terminal", and anything else that asks the desktop for
-    # a terminal.
+    # Nautilus "Open in Terminal" uses this, and so does anything else that
+    # requests a terminal from the desktop.
     ("org.gnome.desktop.default-applications.terminal", "exec", "'ghostty'"),
     ("org.gnome.desktop.default-applications.terminal", "exec-arg", "'-e'"),
     # The browser and the file manager go through GNOME's own media keys, so
     # they follow the default apps instead of a hard-coded command.
     (MEDIA_KEYS, "www", "['<Super>b']"),
     (MEDIA_KEYS, "home", "['<Super>n']"),
-    # Super+Space opens the app grid, the launcher. GNOME ships Super+Space as
-    # the input-source switch, which has to go first, or the shell keeps the key.
+    # Super+Space opens the app grid, the launcher. By default GNOME binds
+    # Super+Space to the input-source switch. Remove that binding first, or the
+    # shell keeps the key.
     (WM_KEYS, "switch-input-source", "[]"),
     (WM_KEYS, "switch-input-source-backward", "[]"),
     # Super+` belongs to the drop-down terminal (the quake-terminal
-    # extension). GNOME ships it as switch-group, which grabs the key ahead
-    # of the extension, the same way switch-input-source shadows Super+Space.
+    # extension). By default GNOME binds it to switch-group, which takes the
+    # key before the extension, the same way switch-input-source shadows
+    # Super+Space.
     (WM_KEYS, "switch-group", "[]"),
     (WM_KEYS, "switch-group-backward", "[]"),
     (SHELL_KEYS, "toggle-application-view", "['<Super>space', '<Super>a']"),
     (SHELL_KEYS, "show-screenshot-ui", "['<Super><Shift>s', 'Print']"),
-    # Super+l is the lock key by default, and tiling right wants it.
+    # Super+l is the lock key by default, and toggle-tiled-right needs it.
     (MEDIA_KEYS, "screensaver", "['<Super>Escape']"),
-    # Super+h minimises by default. A keyboard desktop has no use for a window
-    # it cannot see, so minimise gets no key.
+    # Super+h minimises by default. A keyboard desktop has no use for a hidden
+    # window, so minimise gets no key.
     (WM_KEYS, "close", "['<Super>q', '<Alt>F4']"),
     (WM_KEYS, "minimize", "[]"),
     (WM_KEYS, "toggle-fullscreen", "['<Super>f']"),
@@ -115,8 +119,9 @@ SETTINGS = [
     (WM_KEYS, "unmaximize", "['<Super>j', '<Super>Down']"),
     (MUTTER_KEYS, "toggle-tiled-left", "['<Super>h', '<Super>Left']"),
     (MUTTER_KEYS, "toggle-tiled-right", "['<Super>l', '<Super>Right']"),
-    # Numbered workspaces need a fixed count. GNOME's dynamic workspaces grow
-    # and shrink, so "jump to 4" has nothing to jump to on a quiet desktop.
+    # Numbered workspaces need a fixed count. The number of GNOME's dynamic
+    # workspaces changes, so "jump to 4" has no target on a desktop with few
+    # windows.
     ("org.gnome.mutter", "dynamic-workspaces", "false"),
     ("org.gnome.desktop.wm.preferences", "num-workspaces", str(WORKSPACES)),
 ]
@@ -128,10 +133,11 @@ for slug, name, command, binding in LAUNCHERS:
         (kb_schema(slug), "binding", f"'{binding}'"),
     ]
 
-# Super+N jumps to a workspace and Super+Shift+N moves the window there — the
-# i3 layout. GNOME ships Super+N as "switch to application N" in the dash, so
-# that binding has to go first, or the shell grabs the key before Mutter.
-# Left/right switching is already Super+Alt+Left/Right and Super+PageUp/Down.
+# Super+N jumps to a workspace and Super+Shift+N moves the window there, as in
+# i3. By default GNOME binds Super+N to "switch to application N" in the dash.
+# Remove that binding first, or the shell takes the key before Mutter. A
+# switch to the left or right workspace is already on Super+Alt+Left/Right
+# and Super+PageUp/Down.
 for n in range(1, WORKSPACES + 1):
     SETTINGS += [
         (SHELL_KEYS, f"switch-to-application-{n}", "[]"),
@@ -141,7 +147,7 @@ for n in range(1, WORKSPACES + 1):
 
 
 def gsettings(*args):
-    """Run gsettings. Returns (ok, stripped stdout)."""
+    """Run gsettings. Return (ok, stripped stdout)."""
     result = subprocess.run(
         ["gsettings", *args], capture_output=True, text=True, check=False
     )
@@ -149,13 +155,13 @@ def gsettings(*args):
 
 
 def get(schema, key):
-    """Current value, or None when the schema is not installed."""
+    """Return the current value, or None when the schema is not installed."""
     ok, value = gsettings("get", schema, key)
     return value if ok else None
 
 
 def default_of(schema, key):
-    """The schema default, read by resetting the key and reading it back."""
+    """Reset the key, read it back, and return that schema default."""
     gsettings("reset", schema, key)
     return get(schema, key)
 
@@ -191,7 +197,7 @@ def apply():
 
     def remember(schema, key, current):
         # setdefault, so a re-run never records the value set here over the
-        # pre-dotfiles one, and a key added later gets recorded too.
+        # pre-dotfiles one, and it records a key added later too.
         state.setdefault(f"{schema} {key}", current)
 
     failed = 0
@@ -207,8 +213,8 @@ def apply():
         print(f"  {'set ' if ok else 'FAIL'} {schema} {key} = {value}")
         failed += not ok
 
-    # Register the keybinding paths. GNOME reads a custom binding only when its
-    # path is listed here.
+    # Register the keybinding paths. GNOME reads a custom binding only when
+    # this key lists its path.
     bindings = get(MEDIA_KEYS, "custom-keybindings")
     if bindings is not None:
         remember(MEDIA_KEYS, "custom-keybindings", bindings)
@@ -242,8 +248,8 @@ def restore():
 
     for name, old in state.items():
         schema, key = name.rsplit(" ", 1)
-        # Reset first, so a key the desktop never set stays unset instead of
-        # becoming an explicit user value that only equals the default.
+        # Reset first, so a key the desktop never set stays unset. Without the
+        # reset it becomes an explicit user value that only equals the default.
         current = default_of(schema, key)
         if current is None:
             print(f"  skip {schema} {key} (schema not installed)")

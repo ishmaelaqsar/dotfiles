@@ -19,7 +19,7 @@ import platform
 import time
 from pathlib import Path
 
-# lib/ sits beside bin/ in the repository, and resolve() follows the symlink
+# lib/ is beside bin/ in the repository, and resolve() follows the symlink
 # install.sh puts in $HOME/bin. pkgconf reads the same packages.conf that
 # lib/pkg.sh reads, so a message names the right package on every distro.
 REPO = Path(__file__).resolve().parent.parent
@@ -29,12 +29,12 @@ import pkgconf
 EXAMPLES = """
 Environment:
   VM_NAME              The machine to act on. -n overrides it.
-  VM_USER              The user for ssh, deploy and setup. -u overrides it.
+  VM_USER              The user for ssh, deploy, and setup. -u overrides it.
   LIBVIRT_DEFAULT_URI  The libvirt URI. It defaults to qemu:///system on Linux,
                        and to qemu:///session on macOS.
 
 Examples:
-  vm list                        # every machine the daemon knows
+  vm list                        # every defined machine
   vm -n debian13 start           # start one machine
   vm status                      # the state and the address of $VM_NAME
   vm create --ram 4096 --cpu 4   # a new Debian 13 machine
@@ -268,7 +268,7 @@ def get_vm_ip(vm_name):
     """Return the IP address of a machine, or None."""
     base_cmd = BACKEND.get_virsh_cmd(["domifaddr", vm_name])
 
-    # 1. Ask the guest agent. It is the most reliable source, on every host.
+    # 1. Query the guest agent. It is the most reliable source, on every host.
     try:
         out = run(base_cmd + ["--source", "agent"], capture=True, check=False)
         if out:
@@ -276,7 +276,7 @@ def get_vm_ip(vm_name):
                 if "ipv4" in line.lower():
                     parts = line.split()
                     if len(parts) > 0:
-                        # The address carries a /prefix
+                        # The address has a /prefix.
                         for part in parts:
                             if "/" in part and "." in part:
                                 return part.split("/")[0]
@@ -310,7 +310,7 @@ def wait_for_ip(vm_name):
 
     A machine that booted a moment ago has no address yet, so every command that
     needs one waits here. It prints a dot per try, because a silent minute
-    looks like a hang.
+    looks like a command that never returns.
     """
     print(f"Waiting for {vm_name} to report IP address...", end="", flush=True)
     for _ in range(30):  # Wait up to 60 seconds
@@ -324,7 +324,7 @@ def wait_for_ip(vm_name):
 
 
 def list_machines():
-    """Return the name of every machine the daemon knows."""
+    """Return the name of every defined machine."""
     out = run(
         BACKEND.get_virsh_cmd(["list", "--all", "--name"]), capture=True, check=False
     )
@@ -335,8 +335,8 @@ def pick_machine():
     """Return a machine name chosen with fzf.
 
     fzf needs a terminal. Without one, or without fzf, print the names and stop,
-    so a script or an agent gets a list instead of a hang. A picker is never the
-    only way in: -n and VM_NAME work everywhere.
+    so a script or an agent gets a list and does not block. A picker is never
+    the only way to name a machine: -n and VM_NAME work everywhere.
     """
     names = list_machines()
     if not names:
@@ -417,7 +417,7 @@ def cmd_force_stop(args):
 
 
 def cmd_delete(args):
-    """Delete the machine, its disk and its NVRAM."""
+    """Delete the machine, its disk, and its NVRAM."""
     name = require_vm_name(args)
 
     print(f"This deletes '{name}' and its disk images. There is no undo.")
@@ -479,7 +479,8 @@ def check_default_network():
     if out:
         print("Error: The libvirt network 'default' is inactive.", file=sys.stderr)
     else:
-        # libvirt ships the network, but a minimal install may not define it.
+        # libvirt provides the network, but a minimal install might not define
+        # it.
         print("Error: The libvirt network 'default' is not defined.", file=sys.stderr)
         print(
             "   sudo virsh net-define /usr/share/libvirt/networks/default.xml",
@@ -491,7 +492,7 @@ def check_default_network():
 
 
 def cmd_create(args):
-    """Create a machine with virt-install, using the defaults of this host."""
+    """Create a machine with virt-install and the defaults of this host."""
     name = require_new_name(args)
 
     if not args.dry_run:
@@ -724,8 +725,8 @@ def cmd_setup(args):
         f"{user}@{ip}",
         "-t",
         # ssh joins what follows into one string, and the remote login shell
-        # parses it. The script carries single quotes of its own, so it needs
-        # shell quoting that survives them. `-t` gives sudo its terminal.
+        # parses it. The script has single quotes of its own, so it needs a
+        # shell quote method that handles them. `-t` gives sudo its terminal.
         f"bash -c {shlex.quote(remote_cmd)}",
     ]
 
@@ -776,7 +777,7 @@ def main():
     subparsers.add_parser("start", help="Start the machine")
     subparsers.add_parser("stop", help="Shut the machine down cleanly")
     subparsers.add_parser("kill", help="Power the machine off at once")
-    subparsers.add_parser("delete", help="Delete the machine, its disk and its NVRAM")
+    subparsers.add_parser("delete", help="Delete the machine, its disk, and its NVRAM")
     subparsers.add_parser("status", help="Print the state and the address")
     subparsers.add_parser("ip", help="Print the IP address only")
 

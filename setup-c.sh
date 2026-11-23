@@ -1,10 +1,11 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# C / C++ toolchain: compilers, cmake, clangd (LSP), gdb/lldb (debuggers),
-# valgrind (Linux). Idempotent; run manually on machines that need it.
+# C / C++ toolchain: compilers, cmake, clangd (LSP), gdb/lldb (debuggers), and
+# valgrind (Linux). Idempotent. Run it manually on the machines that need it.
 
-# xcode-select --install always acts, so a dry run stops instead of half planning.
+# xcode-select --install always acts, so a dry run could plan only a part of
+# the work. It stops instead.
 case "${1:-}" in
     -h|--help)
         sed -n '3,/^$/p' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
@@ -29,8 +30,8 @@ PKG_MGR="$(__detect_pkg_mgr)"
 __pkg_refresh "$PKG_MGR"
 
 if [[ "$OSTYPE" == darwin* ]]; then
-    # Xcode CLT provides clang, clangd, lldb and make. gdb needs a code-signing
-    # certificate on macOS, so lldb is the debugger there.
+    # Xcode CLT provides clang, clangd, lldb, and make. gdb needs a
+    # code-signing certificate on macOS, so lldb is the debugger there.
     if ! xcode-select -p >/dev/null 2>&1; then
         echo "Installing Xcode Command Line Tools (dialog will appear)..."
         xcode-select --install

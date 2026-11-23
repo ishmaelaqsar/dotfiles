@@ -131,7 +131,7 @@ def cmd_list(args):
     print("-----------------------------------------------------")
 
     found = False
-    # Every virtual environment carries a pyvenv.cfg, whatever its directory
+    # Every virtual environment has a pyvenv.cfg, whatever its directory
     # name, so this also finds the ones init created under another name.
     for cfg in sorted(search_dir.rglob("pyvenv.cfg")):
         venv_dir = cfg.parent
@@ -204,9 +204,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main():
     parser = build_parser()
-    # An option that init does not know goes on to uv or to python -m venv, so
-    # `venv init --seed` needs no directory first. An option whose value is a
-    # separate word needs the = form, or the directory first.
+    # An option that init does not define goes on to uv or to python -m venv,
+    # so `venv init --seed` needs no directory first. An option whose value is
+    # a separate word needs the = form, or the directory first.
     args, unknown = parser.parse_known_args()
     if unknown:
         if args.command != "init":

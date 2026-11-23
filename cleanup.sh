@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Undo what install.sh / setup-*.sh put on this machine.
+# Undo what install.sh and setup-*.sh put on this machine.
 #
-# System packages are never uninstalled (shared dependencies); the list to
-# remove by hand is printed at the end.
+# The script never uninstalls system packages, because they are shared
+# dependencies. It prints the list to remove manually at the end.
 
 FORCE=0
 ALL=0
@@ -17,10 +17,10 @@ Usage: ./cleanup.sh [-f] [-a] [-y] [-n]
 
   -f             Skip the foreign-checkout guard.
   -a             Also remove the language toolchains setup-*.sh installed
-                 (sdkman, quicklisp, uv, yk, Emacs packages). ~/go is never
-                 touched, because it may hold your code.
-  -y, --yes      Do not ask before removing anything.
-  -n, --dry-run  Print what would be removed. Change nothing.
+                 (sdkman, quicklisp, uv, yk, Emacs packages). The script
+                 never changes ~/go, because it might hold your code.
+  -y, --yes      Do not ask before the script removes anything.
+  -n, --dry-run  Print what the script would remove. Change nothing.
   -h, --help     Print this text.
 
 The script asks once before it removes anything. Without a terminal it stops
@@ -41,7 +41,8 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-# Exported, so the shared helpers in lib/pkg.sh plan instead of removing.
+# Export the variable, so that the shared helpers in lib/pkg.sh plan the work
+# and remove nothing.
 export DOTFILES_DRY_RUN="$DRY_RUN"
 if [ "$DRY_RUN" -eq 1 ]; then
     echo "=== Dry run: nothing on this machine changes. ==="
@@ -50,17 +51,17 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SELF_DIR="$(cd "$SCRIPT_DIR" && pwd -P)"
 
-# The package table, so the summary at the end names the rows install.sh
-# installs, from one source.
+# Source the package table, so that the summary at the end names the rows
+# that install.sh installs, from one source.
 source "$SCRIPT_DIR/lib/pkg.sh"
 
-# The global git keys install.sh writes. Sourced rather than repeated, so a key
-# added there is unset here as well.
+# This file holds the global git keys that install.sh writes. Source it and
+# do not repeat the keys, so that this script also unsets a key added there.
 source "$SCRIPT_DIR/lib/gitconfig.sh"
 
-# Same guard as install.sh: if a different checkout owns this home, this
-# repository installed nothing here. To remove fonts or config would break that
-# setup.
+# This is the same guard as in install.sh. If a different checkout owns this
+# home, this repository installed nothing here. To remove fonts or config
+# would damage that setup.
 OTHER_DIR="$(cd "$HOME/.dotfiles" 2>/dev/null && pwd -P || true)"
 if [ -n "$OTHER_DIR" ] && [ "$OTHER_DIR" != "$SELF_DIR" ] && [ "$FORCE" -ne 1 ]; then
     echo "A different dotfiles checkout owns this home ($OTHER_DIR) — refusing." >&2
@@ -72,19 +73,20 @@ echo "This removes dotfiles symlinks, generated config, fonts$( [ "$ALL" -eq 1 ]
 if [ "$DRY_RUN" -eq 1 ] || [ "$ASSUME_YES" -eq 1 ]; then
     :
 elif read -r -p "Proceed? [y/N] " answer; then
-    # An answer arrived, from a terminal or from a pipe. Anything but y stops.
+    # An answer arrived, from a terminal or from a pipe. An answer other than
+    # y stops the script.
     [[ "$answer" =~ ^[Yy]$ ]] || { echo "Aborted."; exit 0; }
 else
-    # EOF: no terminal, and nothing piped in. This script deletes, so an
-    # unanswered question fails rather than passing for a finished run.
+    # EOF: there is no terminal, and no piped input. This script deletes, so
+    # a question with no answer is a failure, not a finished run.
     echo "No answer on stdin — pass -y to remove without the question." >&2
     exit 1
 fi
 
 removed=0
 
-# Remove a path only if it is a symlink resolving into this repo. Resolve
-# the link physically before the compare: install.sh may have linked through
+# Remove a path only if it is a symlink that resolves into this repo. Resolve
+# the link physically before the compare. install.sh might have linked through
 # a checkout path with a symlinked component, and SELF_DIR is physical.
 __rm_if_ours() {
     local dest=$1 target
@@ -96,13 +98,13 @@ __rm_if_ours() {
     fi
 }
 
-# GNOME desktop settings — put the saved pre-dotfiles values back
+# GNOME desktop settings: put back the saved values from before the dotfiles
 if command -v gsettings >/dev/null 2>&1; then
     echo "Restoring GNOME settings..."
     __run python3 "$SCRIPT_DIR/bin/gnome-settings" restore || true
 fi
 
-# GNOME Shell extension installed by install.sh
+# The GNOME Shell extension that install.sh installs
 QUAKE_UUID="quake-terminal@diegodario88.github.io"
 if command -v gnome-extensions >/dev/null 2>&1 \
    && gnome-extensions list 2>/dev/null | grep -qx "$QUAKE_UUID"; then
@@ -111,8 +113,9 @@ if command -v gnome-extensions >/dev/null 2>&1 \
     removed=$((removed + 1))
 fi
 
-# systemd user units — disable ours before the symlink pass removes the unit
-# files, and undo the SSH agent handover and the podman socket install.sh set up
+# systemd user units: disable the units of this repo before the symlink pass
+# removes the unit files. Also undo the change of SSH agent and the podman
+# socket that install.sh set up.
 if command -v systemctl >/dev/null 2>&1 && [ -d "/run/user/$(id -u)" ]; then
     echo "Disabling systemd user units..."
     UNIT_SRC_DIR="$SCRIPT_DIR/dotfiles/.config/systemd/user"
@@ -160,8 +163,8 @@ for f in "$SCRIPT_DIR"/general/0xProto/*.ttf; do
 done
 [[ "$OSTYPE" != darwin* ]] && command -v fc-cache >/dev/null 2>&1 && __run fc-cache -f "$FONT_DIR" || true
 
-# Generated (non-symlink) config. The machine-local files stay: install.sh
-# writes a start, and you add to it. The summary names them.
+# Remove the generated (non-symlink) config. The machine-local files stay:
+# install.sh writes a start, and you add to it. The summary names them.
 if [ -f "$HOME/.gnupg/gpg-agent.conf" ] && grep -q 'Generated by dotfiles/install' "$HOME/.gnupg/gpg-agent.conf"; then
     __run rm "$HOME/.gnupg/gpg-agent.conf"
     removed=$((removed + 1))
@@ -178,8 +181,8 @@ __git_unset_if() {
 if command -v git >/dev/null 2>&1; then
     echo "Unsetting global git config set by install.sh..."
     # core.hooksPath stays. It is in this checkout's .git/config, not in
-    # $HOME, and it keeps the secret hooks on for a commit made after this.
-    # Both lists, so every key install.sh writes comes back out.
+    # $HOME, and it keeps the secret hooks active for a later commit. Use
+    # both lists, so that the loop unsets every key that install.sh writes.
     while IFS='=' read -r key value; do
         __git_unset_if "$key" "$value"
     done <<< "$GIT_BASE_CONFIG
@@ -204,13 +207,14 @@ if [ "$ALL" -eq 1 ]; then
         *"/.local/share/yk/"*) __run rm -f "$HOME/bin/yk" ;;
     esac
     __run rm -f "${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/yk-remind"
-    # Emacs: the packages and the state. init.el itself is a symlink, and the
-    # symlink pass removed it. The emacs-plus tap stays.
+    # Remove the Emacs packages and the Emacs state. init.el itself is a
+    # symlink, and the symlink pass removed it. The emacs-plus tap stays.
     __run rm -rf "$HOME/.config/emacs/elpa" "${XDG_STATE_HOME:-$HOME/.local/state}/emacs"
     __run rm -f "$HOME/.local/bin/uv" "$HOME/.local/bin/uvx"
-    # uv tool shims are symlinks into ~/.local/share/uv, which is gone, so they
-    # dangle. Match on the target: to delete every dangling link in ~/.local/bin
-    # would take the ones other tools own as well.
+    # The uv tool shims are symlinks into ~/.local/share/uv, which does not
+    # exist at this point, so they dangle. Match on the target: to delete
+    # every dangling link in ~/.local/bin would also delete the links that
+    # other tools own.
     for shim in "$HOME/.local/bin"/*; do
         [ -L "$shim" ] || continue
         case "$(readlink "$shim")" in
@@ -228,7 +232,7 @@ else
     echo "Done: $removed item(s) removed."
 fi
 echo "System packages are not uninstalled. Installed by these scripts (remove manually if wanted):"
-# Every row that install.sh can select on some machine, by its first name.
+# List every row that install.sh can select on some machine, by its first name.
 TABLE_TOOLS="$(while IFS= read -r commands; do printf '%s ' "$(__pkg_primary "$commands")"; done < <(__pkg_select base linux desktop arch))"
 echo "  install.sh:    ${TABLE_TOOLS}opencode ghostty, and yay on Arch"
 echo "  System units left enabled (disable by hand): pcscd.socket, paccache.timer"

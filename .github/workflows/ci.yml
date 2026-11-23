@@ -1,11 +1,10 @@
 name: ci
 
-# What a push must not break: the two packages.conf parsers must agree, every
-# shell script must pass shellcheck, the symlink engine must leave the
-# repository files alone, the git hooks must stop a secret, the
-# Emacs Lisp must compile and load, and a Debian container must install and
-# clean up. The smoke test is the slow one, so it runs last and only for the
-# branches that matter.
+# A push must keep each of these true. The two packages.conf parsers agree.
+# Every shell script passes shellcheck. The symlink engine does not change
+# the repository files. The git hooks stop a secret. The Emacs Lisp compiles
+# and loads. A Debian container installs and cleans up. The smoke test is the
+# slow one, so it runs last and only for the branches that matter.
 
 on:
   push:
@@ -33,10 +32,11 @@ jobs:
       - uses: actions/checkout@v4
       - run: sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck
       - name: every tracked file with a sh or bash shebang
-        # Warning and up. SC1091 is information only, and fires on every
-        # `source lib/...` that shellcheck will not follow. The list comes from
-        # git, so a new script is linted the day it lands. head reads one line
-        # per file, so a binary in the tree is harmless.
+        # The severity is warning and higher. SC1091 is information only, and
+        # shellcheck reports it on every `source lib/...` that it does not
+        # follow. The list comes from git, so the job lints a new script as
+        # soon as git tracks it. head reads one line per file, so a binary in
+        # the tree is harmless.
         run: |
           git ls-files -z | while IFS= read -r -d '' f; do
             head -n 1 "$f" | grep -qE '^#!.*(/|env +)(ba)?sh( |$)' && printf '%s\0' "$f"
@@ -73,9 +73,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: debian container, the Emacs the Linux machines run
-        # Debian stable carries Emacs 30, the oldest version the init must load
-        # on. The config is copied, not linked: the package install writes
-        # elpa/ beside it, and the repository mount is read-only.
+        # Debian stable has Emacs 30, the oldest version the init must load
+        # on. The job copies the config, and does not link it: the package
+        # install writes elpa/ beside it, and the repository mount is
+        # read-only.
         run: |
           docker run --rm -v "$PWD":/repo:ro debian:stable bash -eu -c '
             apt-get update -qq && apt-get install -y -qq emacs-nox >/dev/null
@@ -87,7 +88,7 @@ jobs:
               --eval "(setq byte-compile-error-on-warn t)" -L lisp -f batch-byte-compile \
               lisp/*.el early-init.el init.el
             # use-package turns an error in a stanza into a warning, and the
-            # load goes on. Minimal expansion lets the error stop the job.
+            # load continues. Minimal expansion lets the error stop the job.
             emacs --batch -l early-init.el --eval "(package-initialize)" \
               --eval "(setq use-package-expand-minimally t)" -l init.el --eval "(kill-emacs)"
           '
