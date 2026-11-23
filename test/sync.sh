@@ -59,4 +59,28 @@ HOME="$WORK/owned" run_sync --dry-run && [ ! -e "$WORK/owned/.rc" ] \
 HOME="$WORK/owned" run_sync --force && [ -L "$WORK/owned/.rc" ] \
     && pass "--force links there" || flunk "--force did not link there"
 
+# A directory that leaves the repository has no mirror to scan, so git history
+# names its links. The sync prunes them, and removes the mirror when nothing
+# else is in it. The machine's git config must not change the scratch commits.
+export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@example.invalid
+export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@example.invalid
+mkdir -p "$SRC/.config/gone" "$WORK/pruned" "$WORK/kept"
+echo "conf" > "$SRC/.config/gone/conf"
+git init -q -b main "$WORK/repo"
+git -C "$WORK/repo" add -A
+git -C "$WORK/repo" commit -q -m "add"
+run_sync "$WORK/pruned"
+run_sync "$WORK/kept"
+echo "mine" > "$WORK/kept/.config/gone/local"
+git -C "$WORK/repo" rm -q -r dotfiles/.config/gone
+git -C "$WORK/repo" commit -q -m "remove"
+run_sync "$WORK/pruned"
+run_sync "$WORK/kept"
+[ ! -e "$WORK/pruned/.config/gone" ] && [ ! -L "$WORK/pruned/.config/gone/conf" ] \
+    && pass "a directory that leaves the repository takes its links and its empty mirror with it" \
+    || flunk "a directory that left the repository keeps its links"
+[ ! -L "$WORK/kept/.config/gone/conf" ] && [ -f "$WORK/kept/.config/gone/local" ] \
+    && pass "a file of yours in that mirror stays" || flunk "the prune did not leave your file and remove the link"
+
 exit "$FAIL"

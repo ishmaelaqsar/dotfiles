@@ -9,9 +9,10 @@ directories, so an untracked file can be beside a linked one.
 The script does not link files that git ignores (.DS_Store, __pycache__, …),
 and it prunes a stale link to one. It also prunes a link whose repository file
 is gone, but only when the link points into this checkout's dotfiles/ tree.
-It never prunes a foreign link or a real file. Known limit: a directory
-deleted whole from dotfiles/ leaves no mirror to scan, so the links inside
-its target counterpart stay. Remove those manually.
+It never prunes a foreign link or a real file. A directory deleted whole
+from dotfiles/ leaves no mirror to scan, so git history names its links. The
+script also removes the target mirror of such a directory when the mirror is
+empty.
 
 A target directory that is a link to its dotfiles/ counterpart becomes a real
 directory. A directory link to another place stays, and the file links go
@@ -143,6 +144,33 @@ def ignored_paths(rel_paths):
     }
 
 
+def deleted_paths():
+    """Return the dotfiles/ paths that git history holds and the tree does not.
+
+    A directory deleted whole from dotfiles/ leaves no mirror to scan, so git
+    history names the links to look for. The log runs with --no-renames,
+    because a moved file leaves a link at its old path too. Without git, the
+    set is empty.
+    """
+    try:
+        out = subprocess.run(
+            ["git", "-C", str(repo_root), "log", "--diff-filter=D", "--no-renames",
+             "--name-only", "--format=", "-z", "--", "dotfiles/"],
+            capture_output=True,
+            timeout=30,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return set()
+    if out.returncode != 0:
+        return set()
+    prefix = "dotfiles/"
+    return {
+        p[len(prefix):]
+        for p in out.stdout.decode().split("\0")
+        if p.startswith(prefix) and not (dotfiles_dir / p[len(prefix):]).exists()
+    }
+
+
 def free_backup_name(dest):
     """Return <name>.bak, or <name>.bak.N when taken. Never overwrite one."""
     candidate = dest.with_name(dest.name + ".bak")
@@ -180,6 +208,16 @@ def stale_links():
                 yield entry, f"orphan link to {os.readlink(entry)}"
             elif rel in ignored:
                 yield entry, f"link to the ignored file {rel}"
+    for rel in sorted(deleted_paths()):
+        if (dotfiles_dir / rel).parent.is_dir():
+            continue  # the scan of the mirrors covers this path
+        entry = target_dir / rel
+        if (
+            entry.is_symlink()
+            and points_into_repo(entry)
+            and not os.path.exists(os.path.realpath(entry))
+        ):
+            yield entry, f"orphan link to {os.readlink(entry)}"
 
 
 if check:
@@ -266,5 +304,15 @@ for link, reason in stale_links():
     else:
         link.unlink()
         print(f"  -> Pruned {link} ({reason})")
+        # The mirror of a directory that left the repository has no more use
+        # when the prune empties it. rmdir fails on a directory with a file.
+        mirror = link.parent
+        while mirror != target_dir and not (dotfiles_dir / mirror.relative_to(target_dir)).is_dir():
+            try:
+                mirror.rmdir()
+            except OSError:
+                break
+            print(f"  -> Removed the empty directory {mirror}")
+            mirror = mirror.parent
 
 print("Dotfiles sync planned." if dry_run else "Dotfiles sync complete.")
