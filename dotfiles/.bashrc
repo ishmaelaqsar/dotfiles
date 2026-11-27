@@ -135,23 +135,29 @@ if command -v fzf >/dev/null 2>&1 && __fzf_init="$(fzf --bash 2>/dev/null)"; the
 fi
 unset __fzf_init
 
-# kubectl builds its completion script on every call, which takes more time
-# than the rest of this file. The cache holds the script until kubectl changes.
-__kubectl_bin="$(command -v kubectl 2>/dev/null)"
-if [[ -n "$__kubectl_bin" ]]; then
-    __kubectl_comp="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/kubectl-completion.bash"
-    if [[ ! -s "$__kubectl_comp" || "$__kubectl_bin" -nt "$__kubectl_comp" ]]; then
-        mkdir -p "${__kubectl_comp%/*}" && kubectl completion bash > "$__kubectl_comp"
+# A tool builds its completion script on every call. kubectl takes more time
+# than the rest of this file. __source_cached <name> <command…> sources the
+# output of <command> from a cache file, and builds the file again when the
+# binary is newer than it.
+__source_cached() {
+    local name="$1" bin file
+    shift
+    bin="$(type -P "$1")" || return 0
+    file="${XDG_CACHE_HOME:-$HOME/.cache}/dotfiles/$name-completion.bash"
+    if [[ ! -s "$file" || "$bin" -nt "$file" ]]; then
+        mkdir -p "${file%/*}"
+        "$@" > "$file.$$" 2>/dev/null && mv "$file.$$" "$file" || { rm -f "$file.$$"; return 0; }
     fi
-    . "$__kubectl_comp"
-fi
-unset __kubectl_bin __kubectl_comp
+    . "$file"
+}
+
+__source_cached kubectl kubectl completion bash
 
 # podman completion. bin/docker is a shell script that runs podman, so the
 # same completer serves `docker`. head reads the first lines of the shim, and
 # never scans a binary.
 if command -v podman >/dev/null 2>&1; then
-    source <(podman completion bash)
+    __source_cached podman podman completion bash
     __docker_bin="$(command -v docker)"
     if [[ -n "$__docker_bin" ]] && head -c 512 "$__docker_bin" | grep -q podman; then
         complete -o default -F __start_podman docker
@@ -159,10 +165,13 @@ if command -v podman >/dev/null 2>&1; then
     unset __docker_bin
 fi
 
+# The fnm env output holds a path for each shell session, so it cannot come
+# from a cache. Only the completions do.
 if command -v fnm >/dev/null 2>&1; then
     eval "$(fnm env --use-on-cd --shell bash)"
-    source <(fnm completions --shell bash)
+    __source_cached fnm fnm completions --shell bash
 fi
+unset -f __source_cached
 
 # gcloud completion, from the SDK tarball under $HOME. The SDK provides the
 # completer as a file, so the file test is the direct check. A package install
