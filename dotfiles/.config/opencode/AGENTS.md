@@ -31,9 +31,12 @@ programming, debugging, design, and tools, and it covers every exercise.
   unrequested option, no error handling for a case that cannot happen.
 - **Surgical changes.** Touch only what the request needs. Do not reformat or improve adjacent
   code. Match the existing style. Remove only what your own change orphaned, and flag dead code
-  that was already there.
+  that was already there. Never run a destructive command, such as `rm -rf` or `DROP`, without
+  asking first.
 - **Goal-driven execution.** Turn a task into a verifiable goal, and loop until it is met. For
-  multi-step work, state a short plan with a check per step.
+  multi-step work, state a short plan with a check per step. **Circuit breaker:** when a test, a
+  build, or a command fails three times in a row with the same error, stop. State what you tried
+  and what blocks you, and ask for direction.
 - **Python: always `uv`.** `uv venv`, `uv pip install`, `uv run`, `uv sync`. Never bare `pip`,
   `python -m venv`, or `virtualenv`, and never a package into the system Python. **Never install
   a package, in any language, without asking first.** Propose what and why, then wait.
@@ -82,6 +85,8 @@ well as STE. STE controls the shape of a sentence. The Google guide covers every
 
 For comments and docs, more rules:
 
+- Keep every code comment and documentation comment terse. Never write boilerplate that repeats
+  a parameter name, a type, or a signature.
 - Describe the current state only. No past state, no migration story, no dates, no "now",
   "still", "no longer", "replaced", or "used to". History goes in the commit body. A comment that
   no longer matches the code is worse than none: delete it.
