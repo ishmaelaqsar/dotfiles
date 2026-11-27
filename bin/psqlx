@@ -1,0 +1,35 @@
+#!/usr/bin/env bash
+# psqlx: psql with a pager that keeps a wide result readable.
+#
+# In bare psql, a table with many columns or long column names wraps into an
+# unreadable block. pspg freezes the header row and the first column, and
+# scrolls sideways with the arrow keys. Without pspg, `less -S` cuts long lines
+# and does not wrap them.
+#
+# Every argument goes to psql.
+set -euo pipefail
+
+# Only a terminal gets the profile and the pager. Redirected or piped output
+# stays plain psql, so `psqlx --csv -c … > out.csv` gets no box borders and no
+# timing line.
+if [[ -t 1 ]]; then
+    # Not ~/.psqlrc: psql reads that file in scripts too, and a tool that
+    # parses psql output needs the default format.
+    export PSQLRC="${PSQLRC:-$HOME/.config/psql/psqlrc}"
+
+    # psql discards the history with no message when the directory is absent.
+    mkdir -p "$HOME/.cache/psql"
+
+    # pspg style 16 is the one built-in style with no colours of its own. It
+    # underlines the header, shows the cursor row in reverse video, and takes
+    # every colour from the terminal. Every other style sets a fixed palette,
+    # which clashes with the terminal theme.
+    if command -v pspg >/dev/null 2>&1; then
+        export PSQL_PAGER="${PSQL_PAGER:-pspg --style=16 --quit-if-one-screen --reprint-on-exit --no-mouse --ignore-case --freezecols=1}"
+        export PSQL_WATCH_PAGER="${PSQL_WATCH_PAGER:-pspg --stream --quit-if-one-screen}"
+    else
+        export PSQL_PAGER="${PSQL_PAGER:-less -SRXFi}"
+    fi
+fi
+
+exec psql "$@"

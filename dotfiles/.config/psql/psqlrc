@@ -1,0 +1,31 @@
+-- bin/psqlx sets PSQLRC to this file.
+
+\set QUIET 1
+
+-- pspg draws best with a full frame.
+\pset border 2
+\pset linestyle unicode
+
+-- Use the pager when the output does not fit the screen. pspg exits on a short
+-- result, so a one-line answer prints inline.
+\pset pager on
+
+-- A result wider than the screen shows one field per line and one block per
+-- record. A result that fits stays a table. For a wide table with many rows,
+-- sideways scroll reads better than one block per row: turn this off with
+-- \x off.
+\pset expanded auto
+
+-- The RECORD header stops at the screen width, not at the widest line.
+\pset xheader_width page
+
+\pset null '(null)'
+
+\timing on
+\set COMP_KEYWORD_CASE upper
+\set ON_ERROR_ROLLBACK interactive
+\set VERBOSITY verbose
+\set HISTFILE ~/.cache/psql/history-:DBNAME
+\set HISTSIZE 5000
+
+\unset QUIET

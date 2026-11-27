@@ -101,8 +101,8 @@ list names it too.
 
 ## Scripts in bin/
 
-`install.sh` links each of these scripts into `~/bin`. Every one prints its help with `--help`,
-and `docker` prints the podman help. `bin/` holds only the commands you run. The engines they
+`install.sh` links each of these scripts into `~/bin`. Every one prints its help with `--help`.
+`docker` prints the podman help, and `psqlx` prints the psql help. `bin/` holds only the commands you run. The engines they
 share are in `lib/`, and `dotfiles sync` runs the symlink engine.
 
 | Script | Purpose | With no argument |
@@ -117,6 +117,7 @@ share are in `lib/`, and `dotfiles sync` runs the symlink engine.
 | `docker` | Run `podman` under the name that lazydocker and compose files call. | Prints the podman help. |
 | `git-gone` | Delete every local branch whose upstream is gone. `git gone` runs it too. | Deletes the merged ones; `--force` deletes the rest. |
 | `tmux-sessions` | Pick, create, or kill tmux sessions from an `fzf` list. `M-s` opens it. | Lists the sessions; Enter switches, C-x kills. |
+| `psqlx` | Run `psql` with `pspg` as the pager and `dotfiles/.config/psql/psqlrc` as the profile. | Connects to the default database. |
 
 None of them needs a terminal. `vm` and `manage-secrets get` open an `fzf` picker only when a
 name is missing and a terminal is present. Otherwise they print the names and exit non-zero, so a
