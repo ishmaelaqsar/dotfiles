@@ -1,8 +1,8 @@
 / kdb-driver.q -- the local q that kdb.el starts loads this file.
 / The process holds one handle to a remote kdb server and evaluates the
-/ text that Emacs sends. Results print here, at a wide console, so a remote
-/ table renders in full. The last remote result stays in .kdb.last for local
-/ work. kdb.el passes the target and the grid settings as environment
+/ text that Emacs sends. Results print here, at a wide console, so a wide
+/ table keeps its columns. The last remote result stays in .kdb.last for local
+/ work. kdb.el passes the target, grid, and print settings in environment
 / variables. A file written for kdb.el goes to .kdb.gridDir, with a marker
 / line on stdout that kdb.el detects. A line that holds only "/" opens a
 / block comment in q. Keep text after every comment marker in this file.
@@ -13,6 +13,8 @@ system "c 2000 2000";
 .kdb.gridOn:(enlist "1")~getenv`KDB_GRID;
 .kdb.gridDir:$[count d:getenv`KDB_GRID_DIR;d;"/tmp"];
 .kdb.gridRows:$[count r:getenv`KDB_GRID_ROWS;"J"$r;5000];
+.kdb.style:$[count s:getenv`KDB_STYLE;`$s;`records];
+.kdb.rows:$[count r:getenv`KDB_ROWS;"J"$r;10];
 .kdb.gridN:0;
 
 / Open the handle, and load the schema for completion. The old handle closes
@@ -51,6 +53,28 @@ system "c 2000 2000";
   hsym[`$path] 0: csv 0: .kdb.csvable (.kdb.gridRows&count t)#t;
   -1 "kdb-grid: ",path," rows=",string count t;};
 
+/ Print T, an unkeyed table, as numbered JSON records with one column per
+/ line, so a wide row reads down the page. .j.j writes each value, so a
+/ symbol and a string print alike.
+.kdb.records:{[t]
+  k:.j.j each string cols t;
+  v:{.j.j each x} each value flip t;
+  w:2+count string count t;
+  {[k;v;w;i]
+    l:k,'": ",/:v[;i];
+    -1 (w$string[i+1],":"),"{";
+    -1 ((w+2)#" "),/:(-1_l,\:","),-1#l;
+    -1 (w#" "),"}"}[k;v;w] each til count t;}
+
+/ Print R. A table prints its first .kdb.rows rows in .kdb.style, and
+/ .kdb.last and the grid keep every row. An empty table prints as a q table,
+/ so its columns show.
+.kdb.print:{[r]
+  if[not .Q.qt r; :show r];
+  n:count r; t:(.kdb.rows&n)#r;
+  $[(.kdb.style~`records) and n>0; .kdb.records 0!t; show t];
+  if[n>.kdb.rows; -1 ".. ",string[n-.kdb.rows]," more rows"];}
+
 / A handle error means the server closed the connection, after an idle
 / period or a restart, or that no handle was ever opened.
 .kdb.handleErr:{[e] any e like/: ("Cannot write to handle*";"*Bad file descriptor*";"close";"*.kdb.h*")};
@@ -67,7 +91,7 @@ system "c 2000 2000";
     .kdb.reconnect[];
     res:.kdb.try stmt]];
   $[first res;
-    [.kdb.last:last res;show .kdb.last;if[.kdb.gridOn and .Q.qt .kdb.last;@[.kdb.grid;.kdb.last;{-2 "grid: ",x}]]];
+    [.kdb.last:last res;@[.kdb.print;.kdb.last;{-2 "print: ",x}];if[.kdb.gridOn and .Q.qt .kdb.last;@[.kdb.grid;.kdb.last;{-2 "grid: ",x}]]];
     -2 "ERR: ",last res];};
 
 / The call is protected, so a fault in this file prints. It does not suspend

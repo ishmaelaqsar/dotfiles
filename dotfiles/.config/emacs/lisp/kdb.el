@@ -22,6 +22,10 @@
 ;; kdb.el strips.  `.kdb.last' in the local q holds the last remote result.
 ;; A handle that the server closes opens again on the next run.
 ;;
+;; A table result prints as numbered JSON records, one column per line, or as
+;; a q table.  `kdb-result-style' selects the style, and `C-c k v' flips it in
+;; the target's shell.  The shell prints the first `kdb-result-max-rows' rows.
+;;
 ;; A table result opens in a `kdb-grid-mode' buffer: a `tabulated-list' with
 ;; a frozen header and sortable columns.  `f' filters the rows.  The window
 ;; opens under the frame.  `kdb-grid-window' moves it, and `C-c k q' closes
@@ -85,6 +89,21 @@ The mode line shows how many rows the result has."
   :type 'natnum
   :group 'kdb)
 
+(defcustom kdb-result-style 'records
+  "How the shell prints a table result.
+`records' prints numbered JSON records, one column per line, so a wide row
+reads down the page.  `table' prints the q console table.  A shell reads
+this value when it starts.  `kdb-result-style-toggle' flips the style of a
+running shell."
+  :type '(choice (const records) (const table))
+  :group 'kdb)
+
+(defcustom kdb-result-max-rows 10
+  "The maximum number of rows that the shell prints from one table result.
+The grid and `.kdb.last' keep every row."
+  :type 'natnum
+  :group 'kdb)
+
 (defcustom kdb-grid-window 'bottom
   "Where the grid buffer opens.
 `bottom' is a full-width window under the frame, `right' a window beside
@@ -118,6 +137,9 @@ This is its height at the bottom, and its width at the right."
 
 (defvar-local kdb--banner-pending t
   "In a shell buffer, non-nil until the output filter removes the q banner.")
+
+(defvar-local kdb--result-style nil
+  "In a shell buffer, the `kdb-result-style' value of the local q.")
 
 (defvar-local kdb-buffer-target nil
   "In a `.q' buffer, the name of the `kdb-targets' entry it runs against.")
@@ -275,7 +297,9 @@ The mode derives from `q-shell-mode', so q-mode treats the buffer as a q shell."
                 (concat "KDB_USER=" (or (plist-get plist :user) ""))
                 (concat "KDB_GRID=" (if kdb-grid-auto "1" "0"))
                 (concat "KDB_GRID_DIR=" (directory-file-name (kdb--driver-directory)))
-                (format "KDB_GRID_ROWS=%d" kdb-grid-max-rows))
+                (format "KDB_GRID_ROWS=%d" kdb-grid-max-rows)
+                (concat "KDB_STYLE=" (symbol-name kdb-result-style))
+                (format "KDB_ROWS=%d" kdb-result-max-rows))
           (when kdb-qhome
             (list (concat "QHOME=" (expand-file-name kdb-qhome))))
           process-environment))
@@ -291,6 +315,7 @@ The mode derives from `q-shell-mode', so q-mode treats the buffer as a q shell."
         (kdb-shell-mode)
         (setq kdb--target target
               kdb--banner-pending t
+              kdb--result-style kdb-result-style
               header-line-format (kdb--header-line)
               comint-input-ring-file-name (expand-file-name "~/.q_history"))
         (comint-read-input-ring t)
@@ -390,6 +415,20 @@ The target's shell starts, so its schema loads for completion."
     (if window
         (quit-window nil window)
       (message "No grid window for %s" (or name "this buffer")))))
+
+(defun kdb-result-style-toggle ()
+  "Flip the result style of the current buffer's shell.
+The style is `records' or `table'.  See `kdb-result-style'."
+  (interactive)
+  (let* ((shell (kdb--shell))
+         (style (if (eq (buffer-local-value 'kdb--result-style shell) 'records)
+                    'table
+                  'records)))
+    (with-current-buffer shell
+      (setq kdb--result-style style))
+    (kdb--send (format "%s.kdb.style:`%s" kdb-local-prefix style))
+    (message "kdb: %s results for %s" style
+             (car (buffer-local-value 'kdb--target shell)))))
 
 ;;;; Eval commands
 
@@ -512,9 +551,10 @@ With a prefix argument ASK, choose the target first."
 ;; shows only the first line.  The reply holds no marker line, because
 ;; `kdb--output-filter' is the later-added local hook and so runs first.
 
-(defcustom kdb-inline-max-lines 40
+(defcustom kdb-inline-max-lines 500
   "The maximum number of lines of a reply that show under its statement.
-`q-inline-show-full' shows the whole reply."
+The shell caps a table at `kdb-result-max-rows' rows, so this cap acts on a
+long value of another type.  `q-inline-show-full' shows the whole reply."
   :type 'natnum
   :group 'kdb)
 
@@ -837,6 +877,7 @@ target, which `kdb--header-target' reads back when the file opens."
 (define-key kdb-map "R" #'kdb-refresh-schema)
 (define-key kdb-map "s" #'kdb-save-query)
 (define-key kdb-map "i" #'kdb-inline-toggle)
+(define-key kdb-map "v" #'kdb-result-style-toggle)
 (define-key kdb-map "." #'q-inline-show-full)
 (define-key kdb-map "k" #'q-inline-clear)
 (define-key kdb-map "K" #'q-inline-clear-buffer)
